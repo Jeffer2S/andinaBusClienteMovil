@@ -1,0 +1,1640 @@
+================================================================================
+                      ANÁLISIS COMPLETO PARA APP MÓVIL CLIENTE
+                        BACKEND ANDINOBUS - SMARTCODE
+================================================================================
+
+Fecha de análisis: 28 de noviembre de 2025
+Dirigido a: Desarrolladores de aplicación móvil (iOS/Android)
+Base API: http://localhost:8080/api
+
+================================================================================
+                            1. ARQUITECTURA GENERAL
+================================================================================
+
+TECNOLOGÍAS RECOMENDADAS:
+• Frontend: React Native, Flutter, o nativo (iOS Swift, Android Kotlin)
+• Estado: Redux, Zustand, o Context API (React Native)
+• HTTP: Axios, Fetch API
+• Storage: AsyncStorage, SecureStore
+• Navegación: React Navigation (RN), Navigator (Flutter)
+• UI: NativeBase, Expo UI, Material Design
+
+ESTRUCTURA DE CARPETAS SUGERIDA:
+/src
+  /components      # Componentes reutilizables
+  /screens        # Pantallas de la app
+  /services       # Servicios de API
+  /models         # Modelos de datos/DTOs
+  /utils          # Utilidades y helpers
+  /constants      # Constantes y configuración
+  /store          # Manejo de estado global
+  /navigation     # Configuración de navegación
+
+================================================================================
+                            2. MODELOS DE DATOS (DTOs)
+================================================================================
+
+2.1 AUTENTICACIÓN
+═══════════════════════════════════════════════════════════════════════════════
+
+// Modelo para login
+interface LoginRequest {
+  email: string;           // Email del usuario (validación requerida)
+  password: string;        // Contraseña (mínimo 6 caracteres)
+}
+
+// Modelo para registro
+interface RegisterRequest {
+  email: string;           // Email único
+  password: string;        // Contraseña
+  nombres?: string;        // Nombres (opcional)
+  apellidos?: string;      // Apellidos (opcional)
+}
+
+// Respuesta de autenticación
+interface AuthResponse {
+  token: string;           // JWT token para autorización
+  userId: number;          // ID único del usuario
+  email: string;           // Email del usuario
+  rol: 'CLIENTE';          // Rol fijo para app móvil
+  nombres?: string;        // Nombres del usuario
+  apellidos?: string;      // Apellidos del usuario
+  
+  // Campos alias para compatibilidad
+  role: string;            // Alias de rol
+  id: number;              // Alias de userId
+  firstName: string;       // Alias de nombres
+  lastName: string;        // Alias de apellidos
+  name: string;            // Nombre completo concatenado
+  username: string;        // Alias de email
+}
+
+// Respuesta de perfil
+interface MeResponse {
+  userId: number;
+  email: string;
+  rol: string;
+  nombres?: string;
+  apellidos?: string;
+  cedula?: string;
+  telefono?: string;
+  fotoUrl?: string;
+  
+  // Campos alias
+  role: string;
+  id: number;
+  firstName: string;
+  lastName: string;
+  name: string;
+  username: string;
+}
+
+2.2 BÚSQUEDA DE RUTAS
+═══════════════════════════════════════════════════════════════════════════════
+
+// Elemento de ruta en búsqueda
+interface SearchRouteItem {
+  frecuenciaId: number;                    // ID de la frecuencia
+  cooperativaId: number;                   // ID de la cooperativa
+  cooperativa: string;                     // Nombre de la cooperativa
+  origen: string;                          // Ciudad de origen
+  destino: string;                         // Ciudad de destino
+  horaSalida: string;                      // Hora salida formato "HH:mm"
+  duracionEstimada: string;                // Duración formato "HH:mm"
+  tipoViaje: 'directo' | 'con_paradas';    // Tipo de viaje
+  asientosPorTipo: {                       // Disponibilidad por tipo
+    Normal: number;
+    VIP: number;
+  };
+  fecha: string;                           // Fecha formato "YYYY-MM-DD"
+}
+
+// Respuesta de búsqueda
+interface SearchRouteResponse {
+  items: SearchRouteItem[];                // Lista de rutas
+  total: number;                           // Total de resultados
+  page: number;                            // Página actual (0-indexed)
+  size: number;                            // Tamaño de página
+}
+
+// Elemento de viaje
+interface ViajeItem {
+  id: number;                              // ID único del viaje
+  frecuenciaId: number;                    // ID de la frecuencia
+  fecha: string;                           // Fecha formato "YYYY-MM-DD"
+  origen: string;                          // Ciudad origen
+  destino: string;                         // Ciudad destino
+  horaSalida: string;                      // Hora formato "HH:mm"
+  estado: 'programado' | 'finalizado' | 'cancelado'; // Estado del viaje
+}
+
+// Respuesta de viajes
+interface ViajesResponse {
+  items: ViajeItem[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+2.3 DISPONIBILIDAD Y BUS
+═══════════════════════════════════════════════════════════════════════════════
+
+// Disponibilidad de asientos
+interface DisponibilidadResponse {
+  viajeId: number;                         // ID del viaje
+  totalAsientos: number;                   // Total de asientos del bus
+  disponibles: number;                     // Asientos disponibles
+  porTipo: {                              // Disponibles por tipo
+    Normal: number;
+    VIP: number;
+  };
+}
+
+// Información del bus
+interface BusFichaResponse {
+  viajeId: number;                         // ID del viaje
+  busId: number;                           // ID del bus
+  cooperativa: string;                     // Nombre cooperativa
+  numeroInterno: string;                   // Número interno del bus
+  placa: string;                           // Placa del vehículo
+  chasisMarca: string;                     // Marca del chasis
+  carroceriaMarca: string;                 // Marca de la carrocería
+  fotoUrl?: string;                        // URL de foto del bus
+}
+
+2.4 RESERVAS
+═══════════════════════════════════════════════════════════════════════════════
+
+// Crear reserva (Sistema Nuevo)
+interface ReservaCreateRequest {
+  viajeId: number;                         // ID del viaje (requerido)
+  clienteEmail: string;                    // Email del cliente
+  asientos: number;                        // Cantidad de asientos
+  monto?: number;                          // Monto total (opcional)
+}
+
+// Crear reserva (Sistema Ventas Originales)
+interface ReservaVentasCreateRequest {
+  viajeId: number;                         // ID del viaje (requerido)
+  tramoOrigen?: string;                    // Origen del tramo (opcional)
+  tramoDestino: string;                    // Destino del tramo (requerido)
+  asientos: string[];                      // Lista asientos: ["1A", "1B"]
+  tipoAsiento: 'Normal' | 'VIP';           // Tipo de asiento
+  clienteId?: number;                      // ID cliente (opcional)
+  clienteEmail?: string;                   // Email cliente (dev)
+}
+
+// Respuesta de reserva
+interface ReservaResponse {
+  id: number;                              // ID de la reserva
+  viajeId: number;                         // ID del viaje
+  asientos?: string[] | number;            // Asientos (string[] o cantidad)
+  estado: 'PENDIENTE' | 'PAGADO' | 'CANCELADO' | 'EXPIRADO'; // Estado
+  fechaExpira?: string;                    // Fecha expiración ISO8601
+  monto?: number;                          // Monto total
+  createdAt?: string;                      // Fecha creación ISO8601
+}
+
+// Detalle completo de reserva
+interface ReservaDetalleResponse {
+  id: number;                              // ID de la reserva
+  viajeId: number;                         // ID del viaje
+  cliente: string;                         // Nombre del cliente
+  asientos: string[];                      // Asientos reservados
+  estado: string;                          // Estado actual
+  monto: number;                           // Monto total
+  
+  // Información del viaje
+  fecha: string;                           // Fecha del viaje
+  horaSalida: string;                      // Hora de salida
+  origen: string;                          // Ciudad origen
+  destino: string;                         // Ciudad destino
+  busPlaca: string;                        // Placa del bus
+  cooperativaNombre: string;               // Nombre cooperativa
+  rutaNombre: string;                      // Nombre de la ruta
+  codigoBoleto?: string;                   // Código boleto si existe
+}
+
+2.5 PAGOS Y BOLETOS
+═══════════════════════════════════════════════════════════════════════════════
+
+// Solicitud pago transferencia
+interface PagoTransferenciaRequest {
+  reservaId: number;                       // ID de la reserva
+  monto?: number;                          // Monto pagado (opcional)
+  referencia?: string;                     // Referencia bancaria
+  comprobante?: File;                      // Archivo comprobante
+}
+
+// Confirmar pago
+interface PagoConfirmacionRequest {
+  reservaId: number;                       // ID de la reserva
+  metodoPago: 'EFECTIVO' | 'TARJETA' | 'PAYPAL' | 'TRANSFERENCIA';
+  referencia?: string;                     // Referencia de transacción
+}
+
+// Respuesta de pago
+interface PagoResponse {
+  reservaId: number;                       // ID de la reserva
+  estado: 'PAGADO' | 'RECHAZADO';          // Estado del pago
+  mensaje: string;                         // Mensaje descriptivo
+}
+
+// Solicitar emisión de boleto
+interface EmitirBoletoRequest {
+  reservaId: number;                       // ID de la reserva pagada
+}
+
+// Respuesta de boleto
+interface BoletoResponse {
+  codigoBoleto: string;                    // Código único del boleto
+  reservaId: number;                       // ID de la reserva
+  estado: 'emitido' | 'usado' | 'anulado'; // Estado del boleto
+  codigoQR: string;                        // Código QR (data URL base64)
+}
+
+2.6 CONFIGURACIÓN
+═══════════════════════════════════════════════════════════════════════════════
+
+// Configuración del sistema
+interface ConfiguracionResponse {
+  logoUrl?: string;                        // URL del logo
+  colorPrimario: string;                   // Color principal (hex)
+  colorSecundario: string;                 // Color secundario (hex)
+  facebook?: string;                       // URL Facebook
+  instagram?: string;                      // URL Instagram
+  soporteEmail: string;                    // Email de soporte
+  soporteTelefono: string;                 // Teléfono de soporte
+}
+
+2.7 UBICACIÓN GEOGRÁFICA
+═══════════════════════════════════════════════════════════════════════════════
+
+// Cantón
+interface Canton {
+  nombre: string;                          // Nombre del cantón
+  latitud?: number;                        // Coordenada latitud
+  longitud?: number;                       // Coordenada longitud
+  esCapital: boolean;                      // Si es capital provincial
+}
+
+// Provincia
+interface Provincia {
+  nombre: string;                          // Nombre de la provincia
+  capital: string;                         // Capital de la provincia
+  latitud?: number;                        // Coordenada latitud
+  longitud?: number;                       // Coordenada longitud
+  cantones: Canton[];                      // Lista de cantones
+}
+
+================================================================================
+                            3. ENDPOINTS DE LA API
+================================================================================
+
+3.1 AUTENTICACIÓN
+═══════════════════════════════════════════════════════════════════════════════
+
+POST /api/auth/login-cliente
+────────────────────────────────────────────────────────────────────────────
+Descripción: Iniciar sesión específicamente como cliente
+Autorización: No requerida
+Content-Type: application/json
+
+Petición:
+{
+  "email": "cliente@example.com",
+  "password": "password123"
+}
+
+Respuesta Exitosa (200):
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "userId": 1,
+  "email": "cliente@example.com",
+  "rol": "CLIENTE",
+  "nombres": "Juan",
+  "apellidos": "Pérez",
+  "role": "CLIENTE",
+  "id": 1,
+  "firstName": "Juan",
+  "lastName": "Pérez",
+  "name": "Juan Pérez",
+  "username": "cliente@example.com"
+}
+
+Errores:
+• 400 Bad Request - Datos inválidos
+• 401 Unauthorized - Credenciales incorrectas
+
+────────────────────────────────────────────────────────────────────────────
+
+POST /api/auth/register
+────────────────────────────────────────────────────────────────────────────
+Descripción: Registrar nuevo cliente
+Autorización: No requerida
+Content-Type: application/json
+
+Petición:
+{
+  "email": "nuevocliente@example.com",
+  "password": "password123",
+  "nombres": "Ana",
+  "apellidos": "García"
+}
+
+Respuesta Exitosa (201):
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "userId": 2,
+  "email": "nuevocliente@example.com",
+  "rol": "CLIENTE",
+  "nombres": "Ana",
+  "apellidos": "García",
+  // ... campos alias
+}
+
+Errores:
+• 400 Bad Request - Datos inválidos
+• 409 Conflict - Email ya registrado
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /api/users/me
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener datos del usuario autenticado
+Autorización: Bearer {token}
+
+Respuesta Exitosa (200):
+{
+  "userId": 1,
+  "email": "cliente@example.com",
+  "rol": "CLIENTE",
+  "nombres": "Juan",
+  "apellidos": "Pérez",
+  "cedula": null,
+  "telefono": null,
+  "fotoUrl": null,
+  // ... campos alias
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+POST /api/auth/logout
+────────────────────────────────────────────────────────────────────────────
+Descripción: Cerrar sesión (invalidar token)
+Autorización: Bearer {token}
+
+Respuesta Exitosa (200): Sin contenido
+
+3.2 BÚSQUEDA DE RUTAS
+═══════════════════════════════════════════════════════════════════════════════
+
+GET /api/rutas/buscar
+────────────────────────────────────────────────────────────────────────────
+Descripción: Buscar rutas disponibles (PÚBLICO)
+Autorización: No requerida
+
+Parámetros Query:
+• origen (string, opcional) - Ciudad de origen
+• destino (string, opcional) - Ciudad de destino  
+• fecha (string, opcional) - Fecha formato YYYY-MM-DD
+• cooperativa (string, opcional) - Nombre cooperativa
+• tipoAsiento (string, opcional) - Normal|VIP
+• tipoViaje (string, opcional) - directo|con_paradas
+• page (int, default: 0) - Número de página
+• size (int, default: 20) - Tamaño de página
+
+Ejemplo URL:
+/api/rutas/buscar?origen=Quito&destino=Loja&fecha=2025-12-01&page=0&size=10
+
+Respuesta Exitosa (200):
+{
+  "items": [
+    {
+      "frecuenciaId": 1,
+      "cooperativaId": 1,
+      "cooperativa": "Trans Loja",
+      "origen": "Quito",
+      "destino": "Loja",
+      "horaSalida": "18:00",
+      "duracionEstimada": "12:00",
+      "tipoViaje": "con_paradas",
+      "asientosPorTipo": {
+        "Normal": 25,
+        "VIP": 8
+      },
+      "fecha": "2025-12-01"
+    }
+  ],
+  "total": 1,
+  "page": 0,
+  "size": 10
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /api/viajes
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener viajes por fecha (PÚBLICO)
+Autorización: No requerida
+
+Parámetros Query:
+• fecha (string, requerido) - Fecha formato YYYY-MM-DD
+• page (int, default: 0) - Número de página
+• size (int, default: 20) - Tamaño de página
+
+Ejemplo URL:
+/api/viajes?fecha=2025-12-01&page=0&size=10
+
+Respuesta Exitosa (200):
+{
+  "items": [
+    {
+      "id": 1001,
+      "frecuenciaId": 1,
+      "fecha": "2025-12-01",
+      "origen": "Quito",
+      "destino": "Loja", 
+      "horaSalida": "18:00",
+      "estado": "programado"
+    }
+  ],
+  "total": 1,
+  "page": 0,
+  "size": 10
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /api/viajes/{id}/disponibilidad
+────────────────────────────────────────────────────────────────────────────
+Descripción: Consultar disponibilidad de asientos (PÚBLICO)
+Autorización: No requerida
+
+Parámetros Path:
+• id (number) - ID del viaje
+
+Ejemplo URL: /api/viajes/1001/disponibilidad
+
+Respuesta Exitosa (200):
+{
+  "viajeId": 1001,
+  "totalAsientos": 40,
+  "disponibles": 33,
+  "porTipo": {
+    "Normal": 25,
+    "VIP": 8
+  }
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /api/viajes/{id}/bus
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener información del bus del viaje (PÚBLICO)
+Autorización: No requerida
+
+Parámetros Path:
+• id (number) - ID del viaje
+
+Ejemplo URL: /api/viajes/1001/bus
+
+Respuesta Exitosa (200):
+{
+  "viajeId": 1001,
+  "busId": 1,
+  "cooperativa": "Trans Loja",
+  "numeroInterno": "BUS-001",
+  "placa": "ABC-1234",
+  "chasisMarca": "Volvo",
+  "carroceriaMarca": "Marcopolo",
+  "fotoUrl": "https://example.com/bus.jpg"
+}
+
+3.3 GESTIÓN DE RESERVAS
+═══════════════════════════════════════════════════════════════════════════════
+
+POST /api/reservas
+────────────────────────────────────────────────────────────────────────────
+Descripción: Crear nueva reserva
+Autorización: Bearer {token}
+Content-Type: application/json
+
+Petición (Sistema Nuevo):
+{
+  "viajeId": 1001,
+  "clienteEmail": "cliente@example.com",
+  "asientos": 2,
+  "monto": 25.00
+}
+
+Petición (Sistema Ventas):
+{
+  "viajeId": 1001,
+  "tramoDestino": "Loja",
+  "asientos": ["1A", "1B"],
+  "tipoAsiento": "Normal",
+  "clienteEmail": "cliente@example.com"
+}
+
+Respuesta Exitosa (201):
+{
+  "id": 1,
+  "viajeId": 1001,
+  "asientos": 2,
+  "estado": "PENDIENTE",
+  "fechaExpira": "2025-11-28T15:45:00Z",
+  "monto": 25.00,
+  "createdAt": "2025-11-28T15:30:00Z"
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /api/reservas/mis-reservas
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener todas las reservas del cliente
+Autorización: Bearer {token}
+
+Parámetros Query:
+• page (int, default: 0) - Número de página
+• size (int, default: 20) - Tamaño de página
+
+Respuesta Exitosa (200):
+{
+  "content": [
+    {
+      "id": 1,
+      "viajeId": 1001,
+      "asientos": 2,
+      "estado": "PAGADO",
+      "monto": 25.00,
+      "createdAt": "2025-11-28T15:30:00Z"
+    }
+  ],
+  "totalElements": 1,
+  "totalPages": 1,
+  "size": 20,
+  "number": 0
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /api/reservas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener detalle completo de una reserva
+Autorización: Bearer {token}
+
+Parámetros Path:
+• id (number) - ID de la reserva
+
+Respuesta Exitosa (200):
+{
+  "id": 1,
+  "viajeId": 1001,
+  "cliente": "Juan Pérez",
+  "asientos": ["1A", "1B"],
+  "estado": "PAGADO",
+  "monto": 25.00,
+  "fecha": "2025-12-01",
+  "horaSalida": "18:00",
+  "origen": "Quito",
+  "destino": "Loja",
+  "busPlaca": "ABC-1234",
+  "cooperativaNombre": "Trans Loja",
+  "rutaNombre": "Quito - Loja",
+  "codigoBoleto": "AB123CD4"
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+DELETE /api/reservas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Cancelar una reserva (solo si está PENDIENTE)
+Autorización: Bearer {token}
+
+Parámetros Path:
+• id (number) - ID de la reserva
+
+Respuesta Exitosa (204): Sin contenido
+
+Errores:
+• 400 Bad Request - Reserva no se puede cancelar (ya pagada/expirada)
+• 404 Not Found - Reserva no existe
+
+3.4 PAGOS
+═══════════════════════════════════════════════════════════════════════════════
+
+POST /api/pagos/transferencia
+────────────────────────────────────────────────────────────────────────────
+Descripción: Registrar pago por transferencia bancaria
+Autorización: Bearer {token}
+Content-Type: multipart/form-data
+
+Petición (Form Data):
+• reservaId: 1
+• monto: 25.00
+• referencia: REF-12345
+• comprobante: [archivo.jpg]
+
+Respuesta Exitosa (202):
+{
+  "status": "RECEIVED",
+  "reservaId": 1,
+  "monto": 25.00,
+  "referencia": "REF-12345",
+  "comprobanteNombre": "archivo.jpg"
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+POST /pagos/confirmar
+────────────────────────────────────────────────────────────────────────────
+Descripción: Confirmar pago de una reserva
+Autorización: Bearer {token}
+Content-Type: application/json
+
+Petición:
+{
+  "reservaId": 1,
+  "metodoPago": "TRANSFERENCIA",
+  "referencia": "REF-12345"
+}
+
+Respuesta Exitosa (200):
+{
+  "reservaId": 1,
+  "estado": "PAGADO",
+  "mensaje": "Pago confirmado exitosamente"
+}
+
+3.5 BOLETOS
+═══════════════════════════════════════════════════════════════════════════════
+
+POST /api/boletos/emitir
+────────────────────────────────────────────────────────────────────────────
+Descripción: Emitir boleto para reserva pagada
+Autorización: Bearer {token}
+Content-Type: application/json
+
+Petición:
+{
+  "reservaId": 1
+}
+
+Respuesta Exitosa (201):
+{
+  "codigoBoleto": "AB123CD4",
+  "reservaId": 1,
+  "estado": "emitido",
+  "codigoQR": "data:image/png;base64,iVBORw0KGgoAAAA..."
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /api/boletos/{codigo}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Consultar boleto por código (PÚBLICO)
+Autorización: No requerida
+
+Parámetros Path:
+• codigo (string) - Código del boleto
+
+Respuesta Exitosa (200):
+{
+  "codigoBoleto": "AB123CD4",
+  "reservaId": 1,
+  "estado": "emitido",
+  "codigoQR": "data:image/png;base64,iVBORw0KGgoAAAA..."
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /boletos/reserva/{reservaId}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener boleto asociado a una reserva
+Autorización: Bearer {token}
+
+Parámetros Path:
+• reservaId (number) - ID de la reserva
+
+Respuesta Exitosa (200):
+{
+  "codigoBoleto": "AB123CD4",
+  "reservaId": 1,
+  "codigoQR": "data:image/png;base64,iVBORw0KGgoAAAA...",
+  "estado": "emitido",
+  "fechaEmision": "2025-11-28T16:00:00Z",
+  "viajeInfo": {
+    "origen": "Quito",
+    "destino": "Loja",
+    "fecha": "2025-12-01",
+    "horaSalida": "18:00"
+  }
+}
+
+3.6 CONFIGURACIÓN Y UBICACIÓN
+═══════════════════════════════════════════════════════════════════════════════
+
+GET /api/configuracion
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener configuración del sistema (PÚBLICO)
+Autorización: No requerida
+
+Respuesta Exitosa (200):
+{
+  "logoUrl": "https://example.com/logo.png",
+  "colorPrimario": "#0052CC",
+  "colorSecundario": "#36B37E",
+  "facebook": "https://facebook.com/andinobus",
+  "instagram": "https://instagram.com/andinobus",
+  "soporteEmail": "soporte@andinobus.com",
+  "soporteTelefono": "+593-999-123-456"
+}
+
+────────────────────────────────────────────────────────────────────────────
+
+GET /api/ubicacion/provincias
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener provincias del Ecuador (PÚBLICO)
+Autorización: No requerida
+
+Respuesta Exitosa (200):
+[
+  {
+    "nombre": "Pichincha",
+    "capital": "Quito",
+    "latitud": -0.1807,
+    "longitud": -78.4678,
+    "cantones": [
+      {
+        "nombre": "Quito",
+        "latitud": -0.1807,
+        "longitud": -78.4678,
+        "esCapital": true
+      }
+    ]
+  }
+]
+
+================================================================================
+                        4. FLUJO DE FUNCIONAMIENTO
+================================================================================
+
+4.1 FLUJO PRINCIPAL DE USUARIO
+═══════════════════════════════════════════════════════════════════════════════
+
+ETAPA 1: ONBOARDING Y AUTENTICACIÓN
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. Usuario abre la app                                              │
+│ 2. Splash Screen → Verificar token guardado                        │
+│ 3. Si token válido → Dashboard                                      │
+│ 4. Si no token → Pantalla de Bienvenida                           │
+│ 5. Usuario elige: Iniciar Sesión o Registrarse                    │
+│ 6. Completar formulario correspondiente                             │
+│ 7. Validar respuesta API                                           │
+│ 8. Guardar token en storage seguro                                 │
+│ 9. Navegar a Dashboard                                             │
+└─────────────────────────────────────────────────────────────────────┘
+
+ETAPA 2: BÚSQUEDA Y SELECCIÓN
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. En Dashboard: Mostrar formulario de búsqueda                    │
+│ 2. Usuario selecciona: Origen, Destino, Fecha                     │
+│ 3. Llamar API /api/rutas/buscar                                    │
+│ 4. Mostrar lista de rutas disponibles                             │
+│ 5. Usuario selecciona una ruta                                     │
+│ 6. Llamar API /api/viajes/{id}/disponibilidad                     │
+│ 7. Mostrar disponibilidad de asientos                             │
+│ 8. Llamar API /api/viajes/{id}/bus (opcional)                     │
+│ 9. Mostrar información del bus                                     │
+│ 10. Usuario confirma selección                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+ETAPA 3: RESERVA
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. Mostrar resumen de viaje seleccionado                          │
+│ 2. Usuario selecciona cantidad de asientos                        │
+│ 3. Usuario confirma datos personales                              │
+│ 4. Llamar API POST /api/reservas                                  │
+│ 5. Mostrar reserva creada con estado PENDIENTE                    │
+│ 6. Mostrar timer de expiración (15 minutos)                       │
+│ 7. Navegar a pantalla de pago                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+ETAPA 4: PAGO
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. Mostrar opciones de pago disponibles                           │
+│ 2. Si Transferencia:                                              │
+│    - Mostrar datos bancarios                                      │
+│    - Usuario sube comprobante                                     │
+│    - Llamar API POST /api/pagos/transferencia                     │
+│ 3. Si PayPal (futuro):                                            │
+│    - Integrar SDK PayPal                                          │
+│    - Procesar pago                                                │
+│ 4. Llamar API POST /pagos/confirmar                               │
+│ 5. Actualizar estado de reserva a PAGADO                          │
+│ 6. Navegar a pantalla de boleto                                   │
+└─────────────────────────────────────────────────────────────────────┘
+
+ETAPA 5: BOLETO
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. Llamar API POST /api/boletos/emitir (si no existe)            │
+│ 2. Llamar API GET /boletos/reserva/{reservaId}                    │
+│ 3. Mostrar boleto con código QR                                   │
+│ 4. Opciones: Descargar, Compartir, Guardar en Wallet             │
+│ 5. Agregar boleto a "Mis Boletos"                                │
+└─────────────────────────────────────────────────────────────────────┘
+
+4.2 FLUJOS SECUNDARIOS
+═══════════════════════════════════════════════════════════════════════════════
+
+GESTIÓN DE RESERVAS:
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. Desde Dashboard o menú lateral                                  │
+│ 2. Llamar API GET /api/reservas/mis-reservas                      │
+│ 3. Mostrar lista paginada de reservas                             │
+│ 4. Filtros: Estado, Fecha, Origen/Destino                         │
+│ 5. Usuario selecciona reserva                                     │
+│ 6. Llamar API GET /api/reservas/{id}                              │
+│ 7. Mostrar detalle completo                                       │
+│ 8. Acciones disponibles según estado:                             │
+│    - PENDIENTE: Pagar, Cancelar                                   │
+│    - PAGADO: Ver Boleto, Descargar                               │
+│    - EXPIRADO/CANCELADO: Solo visualización                      │
+└─────────────────────────────────────────────────────────────────────┘
+
+PERFIL DE USUARIO:
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. Desde menú lateral o configuración                             │
+│ 2. Llamar API GET /api/users/me                                   │
+│ 3. Mostrar información personal                                    │
+│ 4. Opciones de edición (futuro)                                   │
+│ 5. Configuración de notificaciones                                │
+│ 6. Cerrar sesión: Llamar API POST /api/auth/logout               │
+└─────────────────────────────────────────────────────────────────────┘
+
+SOPORTE Y AYUDA:
+┌─────────────────────────────────────────────────────────────────────┐
+│ 1. Llamar API GET /api/configuracion                              │
+│ 2. Mostrar información de contacto                                │
+│ 3. Enlaces a redes sociales                                       │
+│ 4. FAQ integrado                                                  │
+│ 5. Chat de soporte (futuro)                                       │
+└─────────────────────────────────────────────────────────────────────┘
+
+4.3 MANEJO DE ERRORES Y ESTADOS
+═══════════════════════════════════════════════════════════════════════════════
+
+ESTRATEGIA DE REINTENTOS:
+• Errores 5xx: Reintentar automáticamente (máximo 3 veces)
+• Errores 4xx: Mostrar mensaje específico al usuario
+• Errores de red: Mostrar modo offline y retry manual
+
+ESTADOS DE CARGA:
+• Loading: Indicadores de progreso apropiados
+• Empty States: Mensajes cuando no hay datos
+• Error States: Mensajes de error con acciones de recuperación
+
+VALIDACIONES:
+• Frontend: Validación inmediata de formularios
+• Backend: Manejar errores de validación de API
+• Offline: Validaciones locales cuando no hay conexión
+
+================================================================================
+                            5. PANTALLAS DE LA APP
+================================================================================
+
+5.1 PANTALLAS DE AUTENTICACIÓN
+═══════════════════════════════════════════════════════════════════════════════
+
+1. SPLASH SCREEN
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Mostrar logo de la aplicación
+• Verificar token de autenticación almacenado
+• Llamar API GET /api/users/me si hay token
+• Navegar automáticamente según resultado
+
+Elementos UI:
+• Logo centrado
+• Indicador de carga
+• Versión de la app (footer)
+
+Duración: 2-3 segundos máximo
+
+─────────────────────────────────────────────────────────────────────
+
+2. PANTALLA DE BIENVENIDA
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Introducir la app y sus beneficios
+• Opciones para iniciar sesión o registrarse
+
+Elementos UI:
+• Slider con características principales
+• Botón "Iniciar Sesión"
+• Botón "Registrarse"
+• Enlace "Continuar sin cuenta" (búsqueda pública)
+
+Navegación:
+• → LoginScreen
+• → RegisterScreen  
+• → MainTabNavigator (sin auth)
+
+─────────────────────────────────────────────────────────────────────
+
+3. PANTALLA DE LOGIN
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Formulario de inicio de sesión
+• Validación de campos
+• Llamar API POST /api/auth/login-cliente
+
+Elementos UI:
+• Campo Email (con validación)
+• Campo Password (con mostrar/ocultar)
+• Botón "Iniciar Sesión"
+• Enlace "¿Olvidaste tu contraseña?" (futuro)
+• Enlace "¿No tienes cuenta? Regístrate"
+• Indicador de carga durante login
+
+Validaciones:
+• Email formato válido
+• Password no vacío
+• Mostrar errores de API
+
+API Calls:
+• POST /api/auth/login-cliente
+
+Navegación:
+• Éxito → MainTabNavigator
+• Registro → RegisterScreen
+
+─────────────────────────────────────────────────────────────────────
+
+4. PANTALLA DE REGISTRO  
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Formulario de registro de nuevo usuario
+• Validación de datos
+• Llamar API POST /api/auth/register
+
+Elementos UI:
+• Campo Email
+• Campo Password (con confirmación)
+• Campo Nombres
+• Campo Apellidos
+• Checkbox términos y condiciones
+• Botón "Registrarse"
+• Enlace "¿Ya tienes cuenta? Inicia sesión"
+
+Validaciones:
+• Email único y formato válido
+• Password mínimo 6 caracteres
+• Confirmar password coincida
+• Términos aceptados
+
+API Calls:
+• POST /api/auth/register
+
+Navegación:
+• Éxito → MainTabNavigator
+• Login → LoginScreen
+
+5.2 PANTALLAS PRINCIPALES
+═══════════════════════════════════════════════════════════════════════════════
+
+5. DASHBOARD / HOME
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Punto de entrada principal
+• Formulario de búsqueda de rutas
+• Accesos rápidos a funciones principales
+
+Elementos UI:
+• Header con saludo personalizado
+• Formulario de búsqueda:
+  - Selector Origen (con autocompletado)
+  - Selector Destino (con autocompletado)
+  - Selector Fecha (date picker)
+  - Botón "Buscar Rutas"
+• Sección "Mis Próximos Viajes" (últimas reservas PAGADO)
+• Sección "Rutas Populares" (rutas frecuentes)
+• Banner promocional (configuración del sistema)
+
+API Calls:
+• GET /api/users/me (para personalización)
+• GET /api/reservas/mis-reservas?size=3 (próximos viajes)
+• GET /api/ubicacion/provincias (para autocompletado)
+
+Navegación:
+• Búsqueda → SearchResultsScreen
+• Reserva → ReservaDetailScreen
+• Perfil → ProfileScreen
+
+─────────────────────────────────────────────────────────────────────
+
+6. RESULTADOS DE BÚSQUEDA
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Mostrar rutas encontradas según criterios de búsqueda
+• Filtros y ordenamiento
+• Seleccionar ruta para reservar
+
+Elementos UI:
+• Header con criterios de búsqueda (modificable)
+• Filtros: 
+  - Hora de salida
+  - Cooperativa
+  - Tipo de viaje (directo/con paradas)
+  - Precio
+• Ordenamiento:
+  - Por hora
+  - Por precio
+  - Por duración
+• Lista de rutas:
+  - Logo cooperativa
+  - Origen → Destino
+  - Hora salida y duración
+  - Precio por asiento
+  - Asientos disponibles
+  - Tipo de viaje
+  - Botón "Seleccionar"
+• Paginación (load more)
+
+API Calls:
+• GET /api/rutas/buscar (con parámetros)
+
+Navegación:
+• Seleccionar ruta → RouteDetailScreen
+• Filtros → FilterModal
+• Editar búsqueda → Dashboard
+
+─────────────────────────────────────────────────────────────────────
+
+7. DETALLE DE RUTA
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Información completa de la ruta seleccionada
+• Disponibilidad de asientos
+• Información del bus
+• Proceder a reservar
+
+Elementos UI:
+• Header con origen → destino
+• Información del viaje:
+  - Fecha y hora
+  - Duración estimada
+  - Paradas intermedias (si aplica)
+• Información del bus:
+  - Foto del bus
+  - Placa y modelo
+  - Cooperativa
+• Disponibilidad:
+  - Mapa visual de asientos (futuro)
+  - Contador por tipo (Normal/VIP)
+• Precios por tipo de asiento
+• Selector cantidad de asientos
+• Botón "Reservar Ahora"
+
+API Calls:
+• GET /api/viajes/{id}/disponibilidad
+• GET /api/viajes/{id}/bus
+
+Navegación:
+• Reservar → ReservationScreen
+• Atrás → SearchResultsScreen
+
+─────────────────────────────────────────────────────────────────────
+
+8. CREAR RESERVA
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Formulario para crear nueva reserva
+• Confirmación de datos
+• Procesamiento de reserva
+
+Elementos UI:
+• Resumen del viaje seleccionado
+• Formulario de pasajero:
+  - Datos precargados del perfil
+  - Campos editables si es necesario
+• Selector de asientos (si sistema lo permite)
+• Resumen de costos:
+  - Subtotal por asiento
+  - Impuestos (si aplica)
+  - Total
+• Términos y condiciones
+• Botón "Confirmar Reserva"
+• Timer de disponibilidad (opcional)
+
+API Calls:
+• POST /api/reservas
+
+Navegación:
+• Éxito → PaymentScreen
+• Error → Mostrar modal de error
+
+─────────────────────────────────────────────────────────────────────
+
+9. PAGO
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Selección de método de pago
+• Procesamiento de pago
+• Confirmación
+
+Elementos UI:
+• Resumen de reserva y monto
+• Timer de expiración de reserva
+• Métodos de pago disponibles:
+  - Transferencia bancaria
+  - PayPal (futuro)
+  - Tarjeta de crédito (futuro)
+• Para transferencia:
+  - Datos bancarios del sistema
+  - Upload de comprobante
+  - Campo referencia
+• Botón "Confirmar Pago"
+
+API Calls:
+• POST /api/pagos/transferencia
+• POST /pagos/confirmar
+
+Navegación:
+• Éxito → TicketScreen
+• Error → Mostrar modal de error
+• Tiempo expirado → ReservationExpiredScreen
+
+─────────────────────────────────────────────────────────────────────
+
+10. BOLETO DIGITAL
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Mostrar boleto generado
+• Código QR para embarque
+• Opciones de compartir y guardar
+
+Elementos UI:
+• Header "¡Reserva Confirmada!"
+• Información del boleto:
+  - Código de boleto
+  - Datos del viaje (origen, destino, fecha, hora)
+  - Datos del pasajero
+  - Asientos asignados
+  - Información del bus
+• Código QR grande y centrado
+• Botones de acción:
+  - "Descargar PDF"
+  - "Compartir"
+  - "Guardar en Wallet" (iOS/Android)
+  - "Agregar a Calendario"
+• Instrucciones de embarque
+
+API Calls:
+• GET /boletos/reserva/{reservaId}
+• POST /api/boletos/emitir (si no existe)
+
+Navegación:
+• "Mis Boletos" → MyTicketsScreen
+• "Volver al Inicio" → Dashboard
+
+5.3 PANTALLAS DE GESTIÓN
+═══════════════════════════════════════════════════════════════════════════════
+
+11. MIS RESERVAS
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Lista de todas las reservas del usuario
+• Filtros por estado y fecha
+• Acceso a detalles y acciones
+
+Elementos UI:
+• Header con filtros:
+  - Por estado (Todas, Pendientes, Pagadas, Expiradas)
+  - Por fecha (Próximas, Pasadas, Rango)
+• Lista de reservas:
+  - Card por reserva con:
+    * Estado (badge colorido)
+    * Ruta y fecha
+    * Código de reserva
+    * Monto
+    * Botón acción según estado
+• Pull to refresh
+• Paginación
+
+API Calls:
+• GET /api/reservas/mis-reservas
+
+Navegación:
+• Detalle reserva → ReservationDetailScreen
+• Pagar → PaymentScreen
+• Ver boleto → TicketScreen
+
+─────────────────────────────────────────────────────────────────────
+
+12. DETALLE DE RESERVA
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Información completa de una reserva específica
+• Acciones disponibles según estado
+
+Elementos UI:
+• Header con estado de reserva
+• Información completa:
+  - Código de reserva
+  - Estado y fechas importantes
+  - Datos del viaje completos
+  - Información del bus y cooperativa
+  - Monto y método de pago
+• Timeline del proceso:
+  - Reserva creada ✓
+  - Pago realizado (✓ o ⏳)
+  - Boleto emitido (✓ o ⏳)
+• Botones de acción:
+  - PENDIENTE: "Pagar Ahora", "Cancelar"
+  - PAGADO: "Ver Boleto", "Descargar"
+  - EXPIRADO: Solo información
+
+API Calls:
+• GET /api/reservas/{id}
+
+Navegación:
+• Pagar → PaymentScreen
+• Ver boleto → TicketScreen
+• Cancelar → Confirmación
+
+─────────────────────────────────────────────────────────────────────
+
+13. MIS BOLETOS
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Lista de boletos activos
+• Acceso rápido a códigos QR
+• Gestión de boletos
+
+Elementos UI:
+• Tabs:
+  - "Próximos" (vigentes)
+  - "Pasados" (usados/expirados)
+• Lista de boletos:
+  - Thumbnail del QR
+  - Información del viaje
+  - Estado del boleto
+  - Tiempo restante (para próximos)
+• Buscador por código o ruta
+
+API Calls:
+• GET /api/reservas/mis-reservas (filtro PAGADO)
+• GET /boletos/reserva/{reservaId} (para cada boleto)
+
+Navegación:
+• Ver boleto → TicketDetailScreen
+
+─────────────────────────────────────────────────────────────────────
+
+14. PERFIL DE USUARIO
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Información personal del usuario
+• Configuración de la cuenta
+• Opciones de la app
+
+Elementos UI:
+• Header con foto de perfil y nombre
+• Información personal:
+  - Email
+  - Nombres y apellidos
+  - Teléfono (si está disponible)
+  - Fecha de registro
+• Secciones:
+  - "Mis Datos" (editar perfil - futuro)
+  - "Notificaciones" (configurar alertas)
+  - "Soporte" (contacto y FAQ)
+  - "Acerca de" (versión, términos, privacidad)
+  - "Cerrar Sesión"
+
+API Calls:
+• GET /api/users/me
+• GET /api/configuracion (para soporte)
+
+Navegación:
+• Editar → EditProfileScreen (futuro)
+• Soporte → SupportScreen
+• Cerrar sesión → WelcomeScreen
+
+5.4 PANTALLAS DE SOPORTE
+═══════════════════════════════════════════════════════════════════════════════
+
+15. SOPORTE Y AYUDA
+─────────────────────────────────────────────────────────────────────
+Funcionalidad:
+• Información de contacto
+• FAQ
+• Enlaces útiles
+
+Elementos UI:
+• Información de contacto:
+  - Email de soporte
+  - Teléfono de soporte
+  - Horarios de atención
+• Enlaces a redes sociales
+• FAQ expandible por categorías:
+  - Reservas
+  - Pagos
+  - Boletos
+  - Cuenta
+• Botón "Contactar Soporte" (email/WhatsApp)
+
+API Calls:
+• GET /api/configuracion
+
+Navegación:
+• Email → Abrir cliente de email
+• WhatsApp → Abrir WhatsApp
+
+─────────────────────────────────────────────────────────────────────
+
+16. PANTALLAS AUXILIARES
+─────────────────────────────────────────────────────────────────────
+
+SIN CONEXIÓN:
+• Mensaje de error
+• Botón "Reintentar"
+• Funcionalidad offline limitada
+
+CARGA:
+• Skeleton screens
+• Indicadores de progreso
+• Mensajes informativos
+
+ERROR:
+• Mensajes específicos por tipo de error
+• Botones de acción apropiados
+• Soporte contextual
+
+VACÍO:
+• Estados cuando no hay datos
+• Sugerencias de acciones
+• Ilustraciones apropiadas
+
+================================================================================
+                          6. NAVEGACIÓN DE LA APP
+================================================================================
+
+6.1 ESTRUCTURA DE NAVEGACIÓN
+═══════════════════════════════════════════════════════════════════════════════
+
+STACK PRINCIPAL:
+AuthStack (No autenticado)
+├── SplashScreen
+├── WelcomeScreen
+├── LoginScreen
+└── RegisterScreen
+
+MainStack (Autenticado)
+└── TabNavigator
+    ├── HomeTab
+    │   ├── Dashboard
+    │   ├── SearchResults
+    │   ├── RouteDetail
+    │   ├── ReservationScreen
+    │   ├── PaymentScreen
+    │   └── TicketScreen
+    ├── ReservationsTab
+    │   ├── MyReservations
+    │   ├── ReservationDetail
+    │   └── MyTickets
+    ├── ProfileTab
+    │   ├── Profile
+    │   └── Support
+    └── ModalStack (Modals globales)
+
+6.2 TAB NAVIGATOR
+═══════════════════════════════════════════════════════════════════════════════
+
+Tab 1: INICIO 🏠
+• Dashboard/Home
+• Función principal: Búsqueda de rutas
+
+Tab 2: MIS VIAJES 🎫  
+• Reservas y boletos
+• Estados y gestión
+
+Tab 3: PERFIL 👤
+• Información personal
+• Configuración y soporte
+
+NAVEGACIÓN MODAL:
+• Filtros de búsqueda
+• Confirmaciones
+• Alertas y errores
+
+================================================================================
+                        7. CONSIDERACIONES TÉCNICAS
+================================================================================
+
+7.1 AUTENTICACIÓN Y SEGURIDAD
+═══════════════════════════════════════════════════════════════════════════════
+
+ALMACENAMIENTO DEL TOKEN:
+• Usar SecureStore/Keychain para tokens JWT
+• Tiempo de vida: 30 días (según backend)
+• Refresh automático antes de expiración
+
+HEADERS DE AUTORIZACIÓN:
+• Authorization: Bearer {token}
+• Incluir en todas las APIs que lo requieran
+• Interceptors para manejo automático
+
+MANEJO DE EXPIRACIÓN:
+• Detectar tokens expirados (401 responses)
+• Logout automático cuando sea necesario
+• Re-login transparente si es posible
+
+7.2 GESTIÓN DE ESTADO
+═══════════════════════════════════════════════════════════════════════════════
+
+ESTADO GLOBAL RECOMENDADO:
+• user: Información del usuario autenticado
+• auth: Estado de autenticación y token
+• search: Criterios y resultados de búsqueda
+• reservations: Reservas del usuario
+• config: Configuración del sistema
+• network: Estado de conectividad
+
+PERSISTENCIA:
+• Token de autenticación
+• Preferencias de usuario
+• Datos de configuración
+• Cache de búsquedas recientes
+
+7.3 NETWORKING
+═══════════════════════════════════════════════════════════════════════════════
+
+CONFIGURACIÓN BASE:
+• Base URL: http://localhost:8080/api (configurable)
+• Timeout: 30 segundos para requests normales
+• Timeout: 60 segundos para uploads
+• Content-Type: application/json (default)
+
+INTERCEPTORS:
+• Request: Agregar token automáticamente
+• Response: Manejo global de errores
+• Retry: Reintentar en errores de red
+
+MANEJO DE ERRORES:
+• 400 Bad Request: Validaciones, mostrar errores específicos
+• 401 Unauthorized: Token inválido, logout
+• 403 Forbidden: Sin permisos, mostrar mensaje
+• 404 Not Found: Recurso no encontrado
+• 5xx Server Error: Error del servidor, reintentar
+
+7.4 PERFORMANCE Y UX
+═══════════════════════════════════════════════════════════════════════════════
+
+OPTIMIZACIONES:
+• Lazy loading de imágenes
+• Paginación en listas largas
+• Cache de responses frecuentes
+• Optimistic updates donde sea apropiado
+
+OFFLINE SUPPORT:
+• Detectar estado de red
+• Mostrar datos cached cuando sea posible
+• Queue de acciones para cuando regrese la conexión
+• Indicadores claros de estado offline
+
+LOADING STATES:
+• Skeleton screens para primera carga
+• Pull-to-refresh en listas
+• Indicadores de progreso en uploads
+• Estados de loading contextuales
+
+================================================================================
+                        8. PLAN DE DESARROLLO
+================================================================================
+
+8.1 FASES DE DESARROLLO
+═══════════════════════════════════════════════════════════════════════════════
+
+FASE 1 - MVP (4-6 semanas):
+✅ Setup del proyecto y arquitectura
+✅ Autenticación (login/registro)
+✅ Búsqueda de rutas
+✅ Detalle de rutas y disponibilidad
+✅ Creación de reservas
+✅ Pantalla de boleto básica
+
+FASE 2 - PAGOS (2-3 semanas):
+✅ Integración de pagos por transferencia
+✅ Upload de comprobantes
+✅ Confirmación de pagos
+✅ Estados de reserva completos
+
+FASE 3 - GESTIÓN (2-3 semanas):
+✅ Lista de reservas
+✅ Detalle de reservas
+✅ Cancelación de reservas
+✅ Lista de boletos
+✅ Perfil de usuario
+
+FASE 4 - PULIMIENTO (2-3 semanas):
+✅ Optimizaciones de performance
+✅ Manejo robusto de errores
+✅ Soporte offline básico
+✅ Testing y debugging
+
+FASE 5 - AVANZADO (Futuro):
+• Notificaciones push
+• Integración PayPal/tarjetas
+• Mapa de asientos interactivo
+• Tracking en tiempo real
+• Compartir viajes
+
+8.2 TESTING RECOMENDADO
+═══════════════════════════════════════════════════════════════════════════════
+
+UNIT TESTS:
+• Servicios de API
+• Utilidades y helpers
+• Validaciones de formularios
+• Transformaciones de datos
+
+INTEGRATION TESTS:
+• Flujos de autenticación
+• Proceso completo de reserva
+• Manejo de errores de API
+• Estados offline/online
+
+E2E TESTS:
+• Flujo principal usuario
+• Casos críticos de negocio
+• Compatibilidad entre plataformas
+
+================================================================================
+                            9. RECURSOS Y ASSETS
+================================================================================
+
+9.1 DISEÑO Y UI
+═══════════════════════════════════════════════════════════════════════════════
+
+COLORES (del sistema):
+• Primario: #0052CC (azul)
+• Secundario: #36B37E (verde)
+• Estados de reserva:
+  - PENDIENTE: #FF8B00 (naranja)
+  - PAGADO: #00875A (verde oscuro)
+  - CANCELADO: #DE350B (rojo)
+  - EXPIRADO: #6B778C (gris)
+
+ICONOGRAFÍA:
+• Tabs: Home, Ticket, User icons
+• Estados: Check, Clock, X, Warning
+• Transporte: Bus, Route, Location icons
+• Acciones: Search, Filter, Share, Download
+
+IMÁGENES:
+• Placeholder para buses sin foto
+• Estados vacíos ilustrados
+• Onboarding graphics
+• Logo de la aplicación
+
+9.2 DATOS DE PRUEBA
+═══════════════════════════════════════════════════════════════════════════════
+
+USUARIOS DE PRUEBA:
+• Email: cliente@example.com
+• Password: password123
+
+RUTAS FRECUENTES:
+• Quito → Loja
+• Guayaquil → Cuenca  
+• Quito → Ambato
+• Loja → Machala
+
+FECHAS DE PRUEBA:
+• Usar fechas futuras dinámicas
+• Considerar fines de semana y feriados
+• Casos edge: fecha pasada, fecha muy futura
+
+================================================================================
+                                FIN DEL ANÁLISIS
+================================================================================
+
+Este documento proporciona una guía completa para el desarrollo de la aplicación
+móvil cliente del sistema Backend AndinoBus. 
+
+PRÓXIMOS PASOS RECOMENDADOS:
+1. Setup del proyecto con la arquitectura descrita
+2. Implementación del MVP siguiendo las fases propuestas
+3. Testing continuo con los endpoints documentados
+4. Iteración basada en feedback de usuarios
+
+Para dudas técnicas o actualizaciones del backend, consultar:
+- Documentación de API actualizada
+- Colección de Postman para testing
+- Repositorio del backend en GitHub
+
+Documento generado el 28 de noviembre de 2025
+Versión: 1.0 - Análisis Completo para App Móvil Cliente

@@ -1,0 +1,568 @@
+==============================================
+ANÁLISIS DETALLADO DEL PROYECTO
+Clipper Barber Shop - Aplicación Cliente
+==============================================
+
+📋 INFORMACIÓN GENERAL
+======================
+Nombre del Proyecto: Clipper Barber Shop Customer
+Propósito: Aplicación móvil para gestión integral de barberías
+Framework: React Native con Expo
+Lenguaje: TypeScript
+Versión: 1.0.0
+Repositorio: Apex-Cod/Clipper-Barber-Shop-Customer
+Rama actual: dev-jeff
+
+📱 ARQUITECTURA DEL PROYECTO
+===========================
+
+1. ESTRUCTURA DE DIRECTORIOS
+----------------------------
+├── src/
+│   ├── components/          - Componentes reutilizables UI
+│   ├── screens/            - Pantallas de la aplicación
+│   │   ├── auth/           - Autenticación y registro
+│   │   ├── client/         - Funcionalidades del cliente
+│   │   ├── admin/          - Panel de administración
+│   │   ├── employee/       - Funcionalidades del empleado
+│   │   └── company/        - Configuración de empresa
+│   ├── services/           - Servicios de API y comunicación
+│   ├── contexts/           - Manejo de estado global (React Context)
+│   ├── types/              - Definiciones de TypeScript
+│   ├── utils/              - Funciones auxiliares y validaciones
+│   └── constants/          - Configuraciones y constantes
+├── assets/                 - Recursos estáticos (imágenes, iconos)
+├── App.tsx                 - Componente raíz de la aplicación
+└── Archivos de configuración (package.json, tsconfig.json, etc.)
+
+🔧 STACK TECNOLÓGICO
+====================
+
+FRONTEND PRINCIPAL
+-----------------
+- React Native 0.81.4      - Framework móvil multiplataforma
+- Expo SDK 54              - Plataforma de desarrollo y despliegue
+- TypeScript ~5.9.2        - Tipado estático para JavaScript
+- React 19.1.0             - Librería base de componentes
+
+NAVEGACIÓN
+----------
+- @react-navigation/native 7.1.18   - Navegación principal
+- @react-navigation/stack 7.4.10    - Navegación por stack
+- @react-navigation/bottom-tabs 7.4.9 - Navegación por tabs
+
+UI/UX Y COMPONENTES
+------------------
+- react-native-elements 3.4.3       - Librería de componentes UI
+- @expo/vector-icons 15.0.2         - Iconos vectoriales
+- react-native-vector-icons 10.3.0  - Iconos adicionales
+- react-native-safe-area-context 5.6.1 - Manejo de área segura
+
+COMUNICACIÓN Y ALMACENAMIENTO
+----------------------------
+- axios 1.12.2                      - Cliente HTTP para APIs
+- @react-native-async-storage/async-storage 2.2.0 - Almacenamiento local
+- jwt-decode 4.0.0                  - Decodificación de tokens JWT
+
+UTILIDADES
+----------
+- @react-native-community/datetimepicker 8.5.0 - Selector de fecha/hora
+- expo-image-picker 17.0.8          - Selector de imágenes
+- expo-constants 18.0.9             - Acceso a constantes del sistema
+- dotenv 17.2.3                     - Variables de entorno
+
+👥 TIPOS DE USUARIOS Y ROLES
+============================
+
+El sistema maneja 4 tipos de usuarios con diferentes niveles de acceso:
+
+1. CLIENT (Cliente)
+   - Puede ver servicios disponibles
+   - Crear y gestionar reservas de citas
+   - Ver historial de citas
+   - Gestionar su perfil personal
+
+2. OWNER (Propietario/Admin)
+   - Panel de administración completo
+   - Gestionar empleados y usuarios
+   - Configurar servicios de la barbería
+   - Ver todas las reservas y estadísticas
+   - Configurar información de la empresa
+
+3. EMPLOYEE (Empleado)
+   - Ver sus citas asignadas
+   - Gestionar reservas asignadas
+   - Ver su horario de trabajo
+   - Actualizar su perfil
+
+4. ADMIN (Administrador de sistema)
+   - Funcionalidades similares a OWNER
+   - Gestión avanzada de usuarios
+   - Configuraciones del sistema
+
+🖥️ COMPONENTES Y MÓDULOS PRINCIPALES
+====================================
+
+COMPONENTES REUTILIZABLES (/src/components/)
+-------------------------------------------
+- CustomAlert.tsx           - Componente de alertas personalizadas
+- CustomButton.tsx          - Botones con diferentes variantes y estilos
+- CustomInput.tsx           - Campos de entrada con validación
+- CustomPicker.tsx          - Selector dropdown personalizado
+- LoadingScreen.tsx         - Pantalla de carga con animaciones
+- PasswordStrengthIndicator.tsx - Indicador de fortaleza de contraseña
+
+CONTEXTOS GLOBALES (/src/contexts/)
+----------------------------------
+- AuthContext.tsx           - Gestión de autenticación y estado del usuario
+  * Manejo de login/logout
+  * Persistencia de sesión
+  * Verificación de tokens JWT
+  * Estado de carga global
+
+SERVICIOS (/src/services/)
+--------------------------
+- apiService.ts            - Cliente principal de API con axios
+  * Interceptores para tokens
+  * Manejo de errores centralizado
+  * Endpoints para todas las funcionalidades
+- mockApiService.ts        - Datos mock para desarrollo y testing
+- companyService.ts        - Servicios específicos para empresas
+
+UTILIDADES (/src/utils/)
+------------------------
+- validation.ts            - Funciones de validación de formularios
+- index.ts                 - Utilidades generales y helpers
+
+🔐 SISTEMA DE AUTENTICACIÓN
+===========================
+
+CARACTERÍSTICAS
+--------------
+- Autenticación basada en JWT (JSON Web Tokens)
+- Login único para todos los tipos de usuario
+- Redirección automática según el rol del usuario
+- Persistencia de sesión con AsyncStorage
+- Verificación automática de tokens expirados
+- Sistema de verificación por email
+- Recuperación de contraseña
+
+FLUJO DE AUTENTICACIÓN
+---------------------
+1. Usuario ingresa credenciales en LoginScreen
+2. Se envía petición POST a /api/auth/login
+3. Backend valida credenciales y retorna JWT
+4. JWT se decodifica para obtener información del usuario
+5. Token y datos se almacenan en AsyncStorage
+6. Usuario es redirigido según su rol
+7. Interceptores añaden automáticamente el token a las peticiones
+
+ENDPOINTS DE AUTENTICACIÓN
+-------------------------
+- POST /api/auth/login                    - Inicio de sesión
+- POST /api/registro/cliente              - Registro de clientes
+- POST /api/registro/empresa              - Registro de barberías
+- POST /api/registro/empleado             - Registro de empleados
+- POST /api/registro/verify-code          - Verificación de email
+- POST /api/registro/resend-verification  - Reenvío de código
+- POST /api/auth/forgot-password          - Recuperación de contraseña
+
+📱 PANTALLAS Y FUNCIONALIDADES
+==============================
+
+PANTALLAS DE AUTENTICACIÓN (/src/screens/auth/)
+----------------------------------------------
+✅ LoginScreen.tsx                  - Pantalla de inicio de sesión universal
+✅ RegisterSelectorScreen.tsx       - Selector de tipo de registro
+✅ ClientRegisterScreen.tsx         - Registro específico para clientes
+✅ CompanyRegisterScreen.tsx        - Registro para propietarios de barberías
+✅ EmailVerificationScreen.tsx      - Verificación de email con código
+✅ ForgotPasswordScreen.tsx         - Recuperación de contraseña
+
+PANTALLAS DE CLIENTE (/src/screens/client/)
+------------------------------------------
+✅ ClientHomeScreen.tsx             - Dashboard principal del cliente
+✅ ClientProfileScreen.tsx          - Perfil y configuración personal
+✅ ClientServicesScreen.tsx         - Catálogo de servicios disponibles
+✅ ServiceDetailScreen.tsx          - Detalles específicos de un servicio
+✅ BookAppointmentScreen.tsx        - Reservar nueva cita
+✅ ClientAppointmentsScreen.tsx     - Historial y gestión de citas
+
+PANTALLAS DE ADMINISTRADOR (/src/screens/admin/)
+----------------------------------------------
+✅ AdminHomeScreen.tsx              - Panel principal de administración
+✅ UserManagementScreen.tsx         - Gestión de usuarios del sistema
+✅ EditUserScreen.tsx               - Edición de datos de usuarios
+✅ ChangePasswordScreen.tsx         - Cambio de contraseñas
+✅ EmployeeRegisterScreen.tsx       - Registro de nuevos empleados
+✅ EmployeeManagementScreen.tsx     - Gestión de empleados
+✅ EmployeeEditScreen.tsx           - Edición de datos de empleados
+✅ ServiceManagementScreen.tsx      - Gestión del catálogo de servicios
+✅ ServiceCreateScreen.tsx          - Creación de nuevos servicios
+✅ ServiceEditScreen.tsx            - Edición de servicios existentes
+✅ OwnerAppointmentsScreen.tsx      - Vista de todas las reservas
+✅ CompanySettingsScreen.tsx        - Configuración de la barbería
+
+PANTALLAS DE EMPLEADO (/src/screens/employee/)
+--------------------------------------------
+✅ EmployeeHomeScreen.tsx           - Dashboard del empleado
+✅ EmployeeAppointmentsScreen.tsx   - Citas asignadas al empleado
+✅ EmployeeProfileScreen.tsx        - Perfil del empleado
+✅ EmployeeEditScreen.tsx           - Edición de datos personales
+✅ EmployeeManagementScreen.tsx     - Gestión desde perspectiva empleado
+
+PANTALLAS DE EMPRESA (/src/screens/company/)
+------------------------------------------
+✅ CompanySettingsScreen.tsx        - Configuración general de la empresa
+
+TABS DE CONFIGURACIÓN (/src/screens/company/tabs/)
+-------------------------------------------------
+✅ BasicInfoTab.tsx                 - Información básica de la empresa
+✅ LocationTab.tsx                  - Ubicación y dirección
+✅ LogoTab.tsx                      - Gestión de logo e imágenes
+✅ ScheduleTab.tsx                  - Configuración de horarios
+✅ ScheduleTabNew.tsx               - Nueva versión de horarios
+
+🌐 INTEGRACIÓN CON BACKEND (API)
+===============================
+
+CONFIGURACIÓN DE API
+-------------------
+Base URL: http://10.34.62.100:8080/api (configurable)
+Timeout: 10 segundos
+Headers: Content-Type: application/json
+Autenticación: Bearer Token (JWT)
+
+ENDPOINTS PRINCIPALES
+--------------------
+
+AUTENTICACIÓN:
+- POST /auth/login
+- POST /auth/forgot-password
+
+REGISTRO:
+- POST /registro/cliente
+- POST /registro/empresa  
+- POST /registro/empleado
+- POST /registro/verify-code
+- POST /registro/resend-verification
+
+GESTIÓN DE USUARIOS:
+- GET /users (paginado, con filtros)
+- GET /users/:id
+- GET /users/me
+- PUT /users/:id
+- PATCH /users/:id/status
+- PATCH /users/:id/password
+- DELETE /users/:id
+
+GESTIÓN DE SERVICIOS (Owner):
+- GET /owner/servicios
+- GET /owner/servicios/paginados
+- GET /owner/servicios/:id
+- POST /owner/servicios
+- PUT /owner/servicios/:id
+- DELETE /owner/servicios/:id
+- PATCH /owner/servicios/:id/restaurar
+
+CLIENTE - SERVICIOS PÚBLICOS:
+- GET /client/servicios/empresas
+- GET /client/servicios/empresas/paginadas
+- GET /client/servicios/empresas/:id
+- GET /client/servicios/empresa/:empresaId
+- GET /client/servicios/empleados/empresa/:empresaId
+
+RESERVAS CLIENTE:
+- GET /client/reservas
+- POST /client/reservas
+- GET /client/reservas/:id
+- PATCH /client/reservas/:id/cancelar
+- PATCH /client/reservas/:id/reprogramar
+- GET /client/reservas/occupied-slots
+
+RESERVAS OWNER:
+- GET /owner/reservas
+- GET /owner/reservas/:id
+- PATCH /owner/reservas/:id/confirmar
+- PATCH /owner/reservas/:id/completar
+- PATCH /owner/reservas/:id/cancelar
+- GET /owner/reservas/estado/:status
+- GET /owner/reservas/hoy
+- GET /owner/reservas/semana
+- GET /owner/reservas/mes
+- GET /owner/reservas/estadisticas
+
+RESERVAS EMPLEADO:
+- GET /employee/reservas
+- GET /employee/reservas/paginadas
+- GET /employee/reservas/:id
+- PATCH /employee/reservas/:id/confirmar
+- PATCH /employee/reservas/:id/completar
+- PATCH /employee/reservas/:id/cancelar
+- GET /employee/reservas/dashboard/hoy
+
+📊 MANEJO DE DATOS Y ESTADO
+===========================
+
+CONTEXTO DE AUTENTICACIÓN (AuthContext)
+--------------------------------------
+- Estado del usuario autenticado (UserData | null)
+- Token JWT actual (string | null)
+- Estado de carga (boolean)
+- Funciones: login(), logout()
+- Persistencia automática con AsyncStorage
+- Verificación de expiración de tokens
+
+TIPOS DE DATOS PRINCIPALES
+--------------------------
+- UserData: Información del usuario decodificada del JWT
+- ApiResponse<T>: Respuesta estándar de la API
+- UserRole: 'OWNER' | 'ADMIN' | 'EMPLOYEE' | 'CLIENT'
+- Servicio: Datos de servicios de barbería
+- Reserva: Información de citas/reservas
+- Empresa: Datos de barberías registradas
+- PaginatedResponse<T>: Respuestas paginadas
+
+ALMACENAMIENTO LOCAL
+-------------------
+- @clipper_token: Token JWT de autenticación
+- @clipper_user_data: Datos del usuario (redundante, se decodifica del token)
+
+🎨 DISEÑO Y ESTILOS
+==================
+
+PALETA DE COLORES
+----------------
+Primary: #4A90E2 (Azul principal)
+Secondary: #FF6B6B (Rosa/rojo secundario)
+Accent: #4ECDC4 (Verde agua)
+Success: #45B7D1 (Azul claro)
+Warning: #FFA726 (Naranja)
+Error: #FF5252 (Rojo)
+Background: #F8F9FA (Fondo claro)
+Surface: #FFFFFF (Superficie de cards)
+Text: #2C3E50 (Texto principal)
+Text Secondary: #7F8C8D (Texto secundario)
+
+COMPONENTES DE UI
+----------------
+- Botones personalizados con múltiples variantes
+- Inputs con validación visual en tiempo real
+- Pantallas de carga con animaciones
+- Alertas y modales personalizados
+- Indicadores de progreso y estado
+
+NAVEGACIÓN
+----------
+- Stack Navigator para flujo principal
+- Navegación condicional basada en rol de usuario
+- Headers personalizados por pantalla
+- Protección de rutas según autenticación
+
+🔄 FLUJOS DE TRABAJO PRINCIPALES
+================================
+
+FLUJO DE REGISTRO DE CLIENTE
+----------------------------
+1. Usuario selecciona "Cliente" en RegisterSelectorScreen
+2. Completa formulario en ClientRegisterScreen
+3. Se envía POST a /registro/cliente
+4. Sistema envía código de verificación por email
+5. Usuario ingresa código en EmailVerificationScreen
+6. Cuenta se activa y puede hacer login
+
+FLUJO DE REGISTRO DE BARBERÍA
+----------------------------
+1. Usuario selecciona "Barbería" en RegisterSelectorScreen
+2. Completa formulario de empresa y admin en CompanyRegisterScreen
+3. Se envía POST a /registro/empresa
+4. Sistema crea empresa y usuario admin automáticamente
+5. Admin recibe código de verificación por email
+6. Tras verificar, admin puede gestionar la barbería
+
+FLUJO DE RESERVA DE CITA (Cliente)
+---------------------------------
+1. Cliente ve servicios en ClientServicesScreen
+2. Selecciona servicio específico en ServiceDetailScreen
+3. Elige fecha, hora y empleado en BookAppointmentScreen
+4. Confirma reserva (POST /client/reservas)
+5. Recibe confirmación y puede ver en ClientAppointmentsScreen
+
+FLUJO DE GESTIÓN DE SERVICIOS (Owner)
+------------------------------------
+1. Owner accede a ServiceManagementScreen
+2. Puede ver, crear, editar o eliminar servicios
+3. Al crear: completa formulario en ServiceCreateScreen
+4. Al editar: modifica datos en ServiceEditScreen
+5. Cambios se sincronizan con backend en tiempo real
+
+⚙️ CONFIGURACIÓN Y VARIABLES
+============================
+
+VARIABLES DE ENTORNO
+--------------------
+- BASE_URL: URL del servidor backend
+- Configuradas en Constants.expoConfig.extra
+
+CONFIGURACIÓN DE EXPO
+---------------------
+- SDK Version: 54.0.13
+- Platform: Universal (iOS, Android, Web)
+- Target: Managed workflow
+
+CONFIGURACIÓN DE TYPESCRIPT
+---------------------------
+- Version: ~5.9.2
+- Strict mode habilitado
+- Resolución de módulos: Node
+- Target: ES2017
+
+🧪 TESTING Y CALIDAD
+====================
+
+VALIDACIONES
+-----------
+- Validación de formularios en tiempo real
+- Validación de email con regex
+- Validación de contraseñas seguras
+- Validación de campos requeridos
+
+MANEJO DE ERRORES
+----------------
+- Interceptores de axios para errores HTTP
+- Manejo centralizado de errores de API
+- Mensajes de error user-friendly
+- Fallbacks para errores de conexión
+
+SEGURIDAD
+---------
+- Autenticación JWT con expiración
+- Validación de tokens en cada petición
+- Encriptación de contraseñas en backend
+- Limpieza automática de tokens expirados
+
+📈 ESTADO ACTUAL DEL DESARROLLO
+===============================
+
+FUNCIONALIDADES IMPLEMENTADAS ✅
+-------------------------------
+- Sistema completo de autenticación multi-rol
+- Registro de clientes y barberías
+- Verificación por email
+- Dashboards para todos los tipos de usuario
+- Gestión completa de servicios (CRUD)
+- Sistema de reservas para clientes
+- Gestión de reservas para owners y empleados
+- Perfil de usuario editable
+- Configuración de empresa
+- Gestión de empleados
+- API REST completamente integrada
+- Navegación condicional por roles
+- Persistencia de sesión
+- Manejo de estados con Context API
+- Componentes UI reutilizables
+- Validación de formularios
+- Sistema de tipos completo con TypeScript
+
+FUNCIONALIDADES EN DESARROLLO 🔄
+-------------------------------
+- Sistema de notificaciones push
+- Modo offline con sincronización
+- Mejoras en el sistema de horarios
+- Optimización de rendimiento
+- Tests unitarios y de integración
+
+PRÓXIMAS FUNCIONALIDADES 📋
+--------------------------
+- Sistema de pagos integrado
+- Geolocalización y mapas
+- Chat en tiempo real entre cliente y barbería
+- Sistema de reseñas y calificaciones
+- Programa de fidelidad y promociones
+- Dashboard analítico avanzado con métricas
+- Modo oscuro
+- Soporte multiidioma
+- Backup y exportación de datos
+
+🚀 FORTALEZAS DEL PROYECTO
+==========================
+
+ARQUITECTURA SÓLIDA
+------------------
+- Separación clara de responsabilidades
+- Código modular y reutilizable
+- Tipado estático con TypeScript
+- Patrones de diseño consistentes
+
+EXPERIENCIA DE USUARIO
+---------------------
+- Interfaz intuitiva y moderna
+- Navegación fluida entre pantallas
+- Feedback visual inmediato
+- Manejo elegante de estados de carga
+
+ESCALABILIDAD
+------------
+- Estructura preparada para crecimiento
+- API REST bien diseñada
+- Sistema de roles extensible
+- Componentes reutilizables
+
+DESARROLLO Y MANTENIMIENTO
+-------------------------
+- Código bien documentado
+- Convenciones de naming consistentes
+- Manejo centralizado de configuraciones
+- Sistema de versionado con Git
+
+⚠️ ÁREAS DE MEJORA IDENTIFICADAS
+===============================
+
+PERFORMANCE
+----------
+- Implementar lazy loading para pantallas
+- Optimizar imágenes y assets
+- Caché de datos frecuentemente consultados
+- Paginación más eficiente
+
+TESTING
+-------
+- Implementar tests unitarios
+- Tests de integración de API
+- Tests de componentes UI
+- Tests end-to-end
+
+SEGURIDAD
+---------
+- Implementar refresh tokens
+- Validación más estricta en frontend
+- Sanitización de inputs
+- Logs de seguridad
+
+DOCUMENTACIÓN
+------------
+- Documentación técnica más detallada
+- Guías de despliegue
+- Manual de usuario
+- API documentation
+
+==============================================
+RESUMEN EJECUTIVO
+==============================================
+
+El proyecto Clipper Barber Shop Customer es una aplicación móvil robusta y bien estructurada para la gestión integral de barberías. Utiliza tecnologías modernas como React Native, TypeScript y Expo, con una arquitectura escalable que soporta múltiples tipos de usuarios.
+
+La aplicación cuenta con un sistema completo de autenticación, gestión de servicios, sistema de reservas, y paneles de administración diferenciados por roles. La integración con el backend está completamente implementada usando una API REST bien diseñada.
+
+El código está bien organizado, documentado y sigue buenas prácticas de desarrollo. La estructura modular facilita el mantenimiento y la extensión de funcionalidades.
+
+MÉTRICAS DEL PROYECTO:
+- 42+ pantallas y componentes implementados
+- 4 roles de usuario diferentes
+- 50+ endpoints de API integrados
+- Sistema de tipos completo con TypeScript
+- Arquitectura escalable y mantenible
+
+El proyecto está en un estado avanzado de desarrollo con todas las funcionalidades principales implementadas y listo para fase de testing y despliegue.
+
+==============================================

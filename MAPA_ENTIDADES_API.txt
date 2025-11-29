@@ -1,0 +1,1414 @@
+================================================================================
+                    MAPA COMPLETO DE ENTIDADES Y API
+                     BACKEND ANDINOBUS - SMARTCODE
+================================================================================
+
+Fecha de generación: 24 de noviembre de 2025
+URL Base: http://localhost:8080/api
+Autenticación: Bearer Token (Header: Authorization: Bearer {token})
+
+================================================================================
+                            ENTIDADES DE DOMINIO
+================================================================================
+
+1. ENTIDAD: AppUser (Tabla: app_user)
+   ═════════════════════════════════════════════════════════════════════════
+   Descripción: Usuario del sistema con diferentes roles
+   
+   Campos:
+   ├─ id (Long) - ID único autogenerado
+   ├─ email (String, 180) - Email único del usuario, requerido
+   ├─ passwordHash (String, 255) - Hash de la contraseña
+   ├─ nombres (String, 120) - Nombres del usuario
+   ├─ apellidos (String, 120) - Apellidos del usuario
+   ├─ rol (String, 32) - Rol del usuario [CLIENTE|OFICINISTA|COOPERATIVA|ADMIN]
+   │                     Default: "CLIENTE"
+   ├─ activo (Boolean) - Si el usuario está activo, default: true
+   └─ createdAt (LocalDateTime) - Fecha de creación, default: now()
+   
+   Roles disponibles:
+   • CLIENTE - Usuario móvil que compra boletos
+   • OFICINISTA - Personal de venta en terminales
+   • COOPERATIVA - Administrador de cooperativa
+   • ADMIN - Administrador del sistema
+
+
+2. ENTIDAD: UserToken (Tabla: user_token)
+   ═════════════════════════════════════════════════════════════════════════
+   Descripción: Token de sesión para autenticación
+   
+   Campos:
+   ├─ id (Long) - ID único autogenerado
+   ├─ token (String, 255) - Token único, requerido
+   ├─ userId (Long) - ID del usuario asociado, requerido
+   ├─ expiresAt (LocalDateTime) - Fecha de expiración (default: 30 días)
+   └─ createdAt (LocalDateTime) - Fecha de creación
+   
+   Métodos:
+   └─ isExpired() - Verifica si el token expiró
+
+
+3. ENTIDAD: Cooperativa (Tabla: cooperativa)
+   ═════════════════════════════════════════════════════════════════════════
+   Descripción: Empresas de transporte
+   
+   Campos:
+   ├─ id (Long) - ID único autogenerado
+   ├─ nombre (String, 200) - Nombre de la cooperativa, requerido
+   ├─ ruc (String, 13) - RUC de la empresa
+   ├─ logoUrl (String, 500) - URL del logo
+   ├─ activo (Boolean) - Estado activo/inactivo, default: true
+   ├─ createdAt (LocalDateTime) - Fecha de creación
+   └─ updatedAt (LocalDateTime) - Fecha de última actualización
+
+
+4. ENTIDAD: Bus (Tabla: bus)
+   ═════════════════════════════════════════════════════════════════════════
+   Descripción: Vehículos de transporte
+   
+   Relaciones:
+   └─ cooperativa (ManyToOne) → Cooperativa
+   
+   Campos:
+   ├─ id (Long) - ID único autogenerado
+   ├─ cooperativaId (Long) - ID de la cooperativa dueña, requerido
+   ├─ numeroInterno (String, 50) - Número interno del bus
+   ├─ placa (String, 20) - Placa del vehículo, requerido y único
+   ├─ chasisMarca (String, 100) - Marca del chasis
+   ├─ carroceriaMarca (String, 100) - Marca de la carrocería
+   ├─ fotoUrl (String, 500) - URL de foto del bus
+   ├─ activo (Boolean) - Estado activo/inactivo, default: true
+   ├─ createdAt (LocalDateTime) - Fecha de creación
+   └─ updatedAt (LocalDateTime) - Fecha de última actualización
+
+
+5. ENTIDAD: Frecuencia (Tabla: frecuencia)
+   ═════════════════════════════════════════════════════════════════════════
+   Descripción: Rutas recurrentes con horarios establecidos
+   
+   Relaciones:
+   └─ cooperativa (ManyToOne) → Cooperativa
+   
+   Campos:
+   ├─ id (Long) - ID único autogenerado
+   ├─ cooperativaId (Long) - ID de la cooperativa, requerido
+   ├─ origen (String, 120) - Ciudad de origen, requerido
+   ├─ destino (String, 120) - Ciudad de destino, requerido
+   ├─ horaSalida (LocalTime) - Hora de salida, requerido
+   ├─ duracionEstimadaMin (Integer) - Duración estimada en minutos
+   ├─ diasOperacion (String, 32) - Días que opera (ej: "L-D", "L-V")
+   └─ activa (Boolean) - Si la frecuencia está activa, default: true
+
+
+6. ENTIDAD: Parada (Tabla: parada)
+   ═════════════════════════════════════════════════════════════════════════
+   Descripción: Paradas intermedias en una frecuencia
+   
+   Relaciones:
+   └─ frecuencia (ManyToOne) → Frecuencia
+   
+   Campos:
+   ├─ id (Long) - ID único autogenerado
+   ├─ frecuenciaId (Long) - ID de la frecuencia, requerido
+   ├─ ciudad (String, 120) - Nombre de la ciudad/parada, requerido
+   ├─ orden (Integer) - Orden secuencial de la parada, requerido
+   └─ horaEstimada (LocalTime) - Hora estimada de llegada
+
+
+================================================================================
+                         MÓDULO: AUTENTICACIÓN
+================================================================================
+
+ENDPOINT: POST /api/auth/login
+────────────────────────────────────────────────────────────────────────────
+Descripción: Iniciar sesión en el sistema
+Perfil: dev
+Autenticación: No requiere
+
+REQUEST BODY (LoginRequest):
+{
+  "email": "string",         // Email del usuario (requerido, formato email)
+  "password": "string"       // Contraseña (requerido)
+}
+
+RESPONSE (AuthResponse):
+{
+  "token": "string",         // Token JWT para futuras peticiones
+  "userId": number,          // ID del usuario
+  "email": "string",         // Email del usuario
+  "rol": "string",           // Rol: CLIENTE|OFICINISTA|COOPERATIVA|ADMIN
+  "nombres": "string",       // Nombres del usuario
+  "apellidos": "string",     // Apellidos del usuario
+  
+  // Campos alias para compatibilidad:
+  "role": "string",          // Alias de rol
+  "id": number,              // Alias de userId
+  "firstName": "string",     // Alias de nombres
+  "lastName": "string",      // Alias de apellidos
+  "name": "string",          // Nombre completo (nombres + apellidos)
+  "username": "string"       // Alias de email
+}
+
+ERRORES:
+• 400 Bad Request - Credenciales inválidas
+• 401 Unauthorized - Usuario o contraseña incorrectos
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: POST /api/auth/register
+────────────────────────────────────────────────────────────────────────────
+Descripción: Registrar nuevo usuario (por defecto rol CLIENTE)
+Perfil: dev
+Autenticación: No requiere
+Status: 201 Created
+
+REQUEST BODY (RegisterRequest):
+{
+  "email": "string",         // Email único (requerido, formato email)
+  "password": "string",      // Contraseña (requerido)
+  "nombres": "string",       // Nombres (opcional)
+  "apellidos": "string"      // Apellidos (opcional)
+}
+
+RESPONSE (AuthResponse):
+{
+  "token": "string",
+  "userId": number,
+  "email": "string",
+  "rol": "CLIENTE",          // Siempre CLIENTE en registro
+  "nombres": "string",
+  "apellidos": "string",
+  // ... campos alias igual que login
+}
+
+ERRORES:
+• 400 Bad Request - Datos inválidos
+• 409 Conflict - Email ya registrado
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/users/me
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener datos del usuario autenticado
+Perfil: dev
+Autenticación: Requerida
+
+HEADERS:
+Authorization: Bearer {token}
+  O
+X-Demo-Token: {token}
+
+RESPONSE (MeResponse):
+{
+  "userId": number,          // ID del usuario
+  "email": "string",         // Email del usuario
+  "rol": "string",           // Rol actual
+  "nombres": "string",       // Nombres
+  "apellidos": "string",     // Apellidos
+  
+  // Campos alias:
+  "role": "string",
+  "id": number,
+  "firstName": "string",
+  "lastName": "string",
+  "name": "string",
+  "username": "string"
+}
+
+ERRORES:
+• 401 Unauthorized - Token no proporcionado o inválido
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: POST /api/auth/logout
+────────────────────────────────────────────────────────────────────────────
+Descripción: Cerrar sesión (invalida el token)
+Perfil: dev
+Autenticación: Requerida
+
+HEADERS:
+Authorization: Bearer {token}
+
+REQUEST: No body
+
+RESPONSE: 200 OK (void)
+
+ERRORES:
+• 401 Unauthorized - Token inválido
+
+
+================================================================================
+                         MÓDULO: RUTAS Y VIAJES
+================================================================================
+
+ENDPOINT: GET /api/rutas/buscar
+────────────────────────────────────────────────────────────────────────────
+Descripción: Buscar rutas disponibles con filtros
+Autenticación: No requiere (público)
+
+QUERY PARAMETERS:
+• origen (string, opcional) - Ciudad de origen
+• destino (string, opcional) - Ciudad de destino
+• fecha (string, opcional) - Fecha en formato YYYY-MM-DD
+• cooperativa (string, opcional) - Nombre de cooperativa
+• tipoAsiento (string, opcional) - Normal|VIP
+• tipoViaje (string, opcional) - directo|con_paradas
+• page (int, default: 0) - Número de página
+• size (int, default: 20) - Tamaño de página
+
+RESPONSE (SearchRouteResponse):
+{
+  "items": [
+    {
+      "frecuenciaId": number,        // ID de la frecuencia
+      "cooperativaId": number,       // ID de la cooperativa
+      "cooperativa": "string",       // Nombre de la cooperativa
+      "origen": "string",            // Ciudad origen
+      "destino": "string",           // Ciudad destino
+      "horaSalida": "string",        // Hora salida (HH:mm)
+      "duracionEstimada": "string",  // Duración (HH:mm)
+      "tipoViaje": "string",         // directo|con_paradas
+      "asientosPorTipo": {           // Disponibilidad por tipo
+        "Normal": number,
+        "VIP": number
+      }
+    }
+  ],
+  "total": number,                   // Total de resultados
+  "page": number,                    // Página actual
+  "size": number                     // Tamaño de página
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/viajes
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener viajes programados para una fecha específica
+Autenticación: No requiere
+
+QUERY PARAMETERS:
+• fecha (string, requerido) - Fecha en formato YYYY-MM-DD
+• page (int, default: 0) - Número de página
+• size (int, default: 20) - Tamaño de página
+
+RESPONSE (ViajesResponse):
+{
+  "items": [
+    {
+      "id": number,                  // ID del viaje
+      "frecuenciaId": number,        // ID de la frecuencia
+      "fecha": "string",             // Fecha (YYYY-MM-DD)
+      "origen": "string",            // Ciudad origen
+      "destino": "string",           // Ciudad destino
+      "horaSalida": "string",        // Hora salida (HH:mm)
+      "estado": "string"             // programado|finalizado|cancelado
+    }
+  ],
+  "total": number,
+  "page": number,
+  "size": number
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/viajes/{id}/disponibilidad
+────────────────────────────────────────────────────────────────────────────
+Descripción: Consultar disponibilidad de asientos de un viaje
+Autenticación: No requiere
+
+PATH PARAMETERS:
+• id (number) - ID del viaje
+
+RESPONSE (DisponibilidadResponse):
+{
+  "viajeId": number,               // ID del viaje
+  "totalAsientos": number,         // Total de asientos del bus
+  "disponibles": number,           // Total disponibles
+  "porTipo": {                     // Disponibles por tipo
+    "Normal": number,
+    "VIP": number
+  }
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/viajes/{id}/bus
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener información del bus asignado al viaje
+Autenticación: No requiere
+
+PATH PARAMETERS:
+• id (number) - ID del viaje
+
+RESPONSE (BusFichaResponse):
+{
+  "viajeId": number,               // ID del viaje
+  "busId": number,                 // ID del bus
+  "cooperativa": "string",         // Nombre cooperativa
+  "numeroInterno": "string",       // Número interno
+  "placa": "string",               // Placa del bus
+  "chasisMarca": "string",         // Marca del chasis
+  "carroceriaMarca": "string",     // Marca carrocería
+  "fotoUrl": "string"              // URL foto del bus
+}
+
+
+================================================================================
+                         MÓDULO: VENTAS Y RESERVAS
+================================================================================
+
+ENDPOINT: POST /api/reservas
+────────────────────────────────────────────────────────────────────────────
+Descripción: Crear nueva reserva de asientos
+Autenticación: Requerida (CLIENTE)
+Status: 201 Created
+
+REQUEST BODY (ReservaCreateRequest):
+{
+  "viajeId": number,               // ID del viaje (requerido)
+  "tramoOrigen": "string",         // Origen del tramo (opcional)
+  "tramoDestino": "string",        // Destino del tramo (requerido)
+  "asientos": ["string"],          // Asientos: ["1A", "1B"] (requerido)
+  "tipoAsiento": "string",         // Normal|VIP (requerido)
+  "clienteId": number              // ID del cliente (opcional en stub)
+}
+
+RESPONSE (ReservaResponse):
+{
+  "id": number,                    // ID de la reserva
+  "viajeId": number,               // ID del viaje
+  "asientos": ["string"],          // Asientos reservados
+  "estado": "string",              // pendiente|pagado|caducado|cancelado
+  "fechaExpira": "string"          // ISO8601 (15 minutos desde creación)
+}
+
+NOTA IMPORTANTE: Las reservas expiran automáticamente después de 15 minutos
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/reservas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener detalles de una reserva
+Autenticación: Requerida
+
+PATH PARAMETERS:
+• id (number) - ID de la reserva
+
+RESPONSE (ReservaDetalleResponse):
+{
+  "id": number,                    // ID de la reserva
+  "viajeId": number,               // ID del viaje
+  "cliente": "string",             // Nombre del cliente
+  "asientos": ["string"],          // Asientos reservados
+  "estado": "string",              // Estado actual
+  "monto": number                  // Monto total (BigDecimal)
+}
+
+ERRORES:
+• 404 Not Found - Reserva no existe
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: POST /api/pagos/transferencia
+────────────────────────────────────────────────────────────────────────────
+Descripción: Registrar pago por transferencia bancaria
+Autenticación: Requerida
+Content-Type: multipart/form-data
+Status: 202 Accepted
+
+FORM DATA:
+• reservaId (number) - ID de la reserva (requerido)
+• monto (decimal) - Monto pagado (opcional)
+• referencia (string) - Referencia bancaria (opcional)
+• comprobante (file) - Archivo del comprobante (opcional)
+
+RESPONSE:
+{
+  "status": "RECEIVED",            // Estado del pago
+  "reservaId": number,             // ID de la reserva
+  "monto": number,                 // Monto recibido
+  "referencia": "string",          // Referencia
+  "comprobanteNombre": "string"    // Nombre del archivo
+}
+
+NOTA: Marca la reserva como "pagado" automáticamente
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: POST /api/pagos/paypal/webhook
+────────────────────────────────────────────────────────────────────────────
+Descripción: Webhook para recibir notificaciones de PayPal
+Autenticación: No requiere (webhook de PayPal)
+Content-Type: application/json
+
+REQUEST BODY (PaypalWebhookEvent):
+{
+  "event_type": "string",          // Tipo de evento PayPal
+  "resource_id": "string",         // ID del recurso
+  "amount": number,                // Monto de la transacción
+  "currency": "string"             // Moneda (USD, etc)
+}
+
+RESPONSE:
+{
+  "received": true,
+  "event_type": "string",
+  "resource_id": "string"
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: POST /api/boletos/emitir
+────────────────────────────────────────────────────────────────────────────
+Descripción: Emitir boleto para una reserva pagada
+Autenticación: Requerida
+Status: 201 Created
+
+REQUEST BODY (EmitirBoletoRequest):
+{
+  "reservaId": number              // ID de la reserva pagada (requerido)
+}
+
+RESPONSE (BoletoResponse):
+{
+  "codigo": "string",              // Código único del boleto (8 chars)
+  "reservaId": number,             // ID de la reserva
+  "estado": "string",              // emitido|usado|anulado
+  "qr": "string"                   // Código QR (data URL o texto)
+}
+
+ERRORES:
+• 400 Bad Request - Reserva no está pagada o no existe
+
+NOTA: Solo se pueden emitir boletos para reservas en estado "pagado"
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/boletos/{codigo}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener información de un boleto por su código
+Autenticación: No requiere
+
+PATH PARAMETERS:
+• codigo (string) - Código del boleto
+
+RESPONSE (BoletoResponse):
+{
+  "codigo": "string",
+  "reservaId": number,
+  "estado": "string",
+  "qr": "string"
+}
+
+ERRORES:
+• 404 Not Found - Boleto no existe
+
+
+================================================================================
+                         MÓDULO: EMBARQUE
+================================================================================
+
+ENDPOINT: POST /api/embarque/scan
+ENDPOINT: POST /api/embarcque/scan (typo alternativo)
+────────────────────────────────────────────────────────────────────────────
+Descripción: Escanear y validar boleto para embarque
+Autenticación: Requerida (OFICINISTA)
+Status: 200 OK
+
+REQUEST BODY (ScanRequest):
+{
+  "codigo": "string"               // Código del boleto o QR (requerido)
+}
+
+RESPONSE (ScanResponse):
+{
+  "codigo": "string",              // Código escaneado
+  "valido": boolean,               // Si el código es válido
+  "estado": "string",              // emitido|usado|anulado|invalido
+  "message": "string"              // Mensaje descriptivo
+}
+
+LÓGICA DE VALIDACIÓN:
+• Código con menos de 6 caracteres → inválido
+• Código ya usado anteriormente → usado (no permite reentrada)
+• Primera vez escaneado → marca como usado y permite acceso
+• Registra log en tabla embarque_scan_log (si existe DB)
+
+ERRORES:
+• 400 Bad Request - Código no proporcionado
+
+
+================================================================================
+                         MÓDULO: OPERACIÓN
+================================================================================
+
+ENDPOINT: POST /api/hojas-ruta/generar
+────────────────────────────────────────────────────────────────────────────
+Descripción: Generar hojas de ruta para una fecha (proceso asíncrono)
+Autenticación: Requerida (COOPERATIVA|ADMIN)
+Status: 202 Accepted
+
+REQUEST BODY (GenerarRequest):
+{
+  "fecha": "string",               // Fecha YYYY-MM-DD (requerido)
+  "cooperativaId": number,         // ID cooperativa (opcional)
+  "modo": "string"                 // manual|auto (requerido)
+}
+
+RESPONSE (GenerarResponse):
+{
+  "fecha": "string",               // Fecha procesada
+  "cooperativaId": number,         // ID cooperativa
+  "modo": "string",                // Modo usado
+  "viajesGenerados": number,       // Cantidad generada (stub: 0)
+  "status": "string",              // ACCEPTED
+  "message": "string"              // Mensaje de confirmación
+}
+
+NOTA: En modo stub, solo acepta la solicitud sin procesamiento real
+
+
+================================================================================
+                         MÓDULO: CONFIGURACIÓN
+================================================================================
+
+ENDPOINT: GET /api/configuracion
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener configuración general del sistema
+Autenticación: No requiere (público)
+
+RESPONSE (ConfiguracionResponse):
+{
+  "logoUrl": "string",             // URL del logo
+  "colorPrimario": "string",       // Color principal (hex)
+  "colorSecundario": "string",     // Color secundario (hex)
+  "facebook": "string",            // URL Facebook
+  "instagram": "string",           // URL Instagram
+  "soporteEmail": "string",        // Email de soporte
+  "soporteTelefono": "string"      // Teléfono de soporte
+}
+
+VALORES POR DEFECTO:
+• colorPrimario: "#0052CC"
+• colorSecundario: "#36B37E"
+• soporteEmail: "soporte@example.com"
+• soporteTelefono: "+593-000-000-000"
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: PUT /api/configuracion
+────────────────────────────────────────────────────────────────────────────
+Descripción: Actualizar configuración del sistema
+Autenticación: Requerida (ADMIN)
+
+REQUEST BODY (ConfiguracionRequest):
+{
+  "logoUrl": "string",             // URL del logo (opcional)
+  "colorPrimario": "string",       // Color principal (opcional)
+  "colorSecundario": "string",     // Color secundario (opcional)
+  "facebook": "string",            // URL Facebook (opcional)
+  "instagram": "string",           // URL Instagram (opcional)
+  "soporteEmail": "string",        // Email de soporte (opcional)
+  "soporteTelefono": "string"      // Teléfono (opcional)
+}
+
+RESPONSE (ConfiguracionResponse):
+{
+  // Misma estructura que GET
+}
+
+
+================================================================================
+                      MÓDULO: CATÁLOGOS - COOPERATIVAS
+================================================================================
+
+ENDPOINT: POST /api/cooperativas
+────────────────────────────────────────────────────────────────────────────
+Descripción: Crear nueva cooperativa
+Perfil: dev
+Autenticación: Requerida (ADMIN)
+Status: 201 Created
+
+REQUEST BODY (CooperativaCreateRequest):
+{
+  "nombre": "string",              // Nombre (requerido, max 200)
+  "ruc": "string",                 // RUC (opcional, max 13)
+  "logoUrl": "string",             // URL logo (opcional, max 500)
+  "activo": boolean                // Default: true
+}
+
+RESPONSE (CooperativaResponse):
+{
+  "id": number,
+  "nombre": "string",
+  "ruc": "string",
+  "logoUrl": "string",
+  "activo": boolean
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/cooperativas
+────────────────────────────────────────────────────────────────────────────
+Descripción: Listar cooperativas con búsqueda y paginación
+Perfil: dev
+Autenticación: Requerida
+
+QUERY PARAMETERS:
+• search (string, opcional) - Búsqueda por nombre
+• page (int, default: 0) - Número de página
+• size (int, default: 20) - Tamaño de página
+
+RESPONSE (Page<CooperativaResponse>):
+{
+  "content": [
+    {
+      "id": number,
+      "nombre": "string",
+      "ruc": "string",
+      "logoUrl": "string",
+      "activo": boolean
+    }
+  ],
+  "totalElements": number,
+  "totalPages": number,
+  "size": number,
+  "number": number
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/cooperativas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener una cooperativa por ID
+Perfil: dev
+Autenticación: Requerida
+
+PATH PARAMETERS:
+• id (number) - ID de la cooperativa
+
+RESPONSE (CooperativaResponse):
+{
+  "id": number,
+  "nombre": "string",
+  "ruc": "string",
+  "logoUrl": "string",
+  "activo": boolean
+}
+
+ERRORES:
+• 404 Not Found - Cooperativa no existe
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: PUT /api/cooperativas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Actualizar cooperativa existente
+Perfil: dev
+Autenticación: Requerida (ADMIN)
+
+PATH PARAMETERS:
+• id (number) - ID de la cooperativa
+
+REQUEST BODY (CooperativaUpdateRequest):
+{
+  "nombre": "string",              // max 200 (opcional)
+  "ruc": "string",                 // max 13 (opcional)
+  "logoUrl": "string",             // max 500 (opcional)
+  "activo": boolean                // (opcional)
+}
+
+RESPONSE (CooperativaResponse):
+{
+  // Misma estructura que GET
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: DELETE /api/cooperativas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Eliminar cooperativa (borrado lógico)
+Perfil: dev
+Autenticación: Requerida (ADMIN)
+Status: 204 No Content
+
+PATH PARAMETERS:
+• id (number) - ID de la cooperativa
+
+RESPONSE: Sin contenido
+
+NOTA: Es borrado lógico, marca activo=false
+
+
+================================================================================
+                      MÓDULO: CATÁLOGOS - BUSES
+================================================================================
+
+ENDPOINT: POST /api/cooperativas/{cooperativaId}/buses
+────────────────────────────────────────────────────────────────────────────
+Descripción: Crear nuevo bus para una cooperativa
+Perfil: dev
+Autenticación: Requerida (COOPERATIVA|ADMIN)
+Status: 201 Created
+
+PATH PARAMETERS:
+• cooperativaId (number) - ID de la cooperativa
+
+REQUEST BODY (BusCreateRequest):
+{
+  "numeroInterno": "string",       // max 50 (opcional)
+  "placa": "string",               // max 20 (requerido, único)
+  "chasisMarca": "string",         // max 100 (opcional)
+  "carroceriaMarca": "string",     // max 100 (opcional)
+  "fotoUrl": "string",             // max 500 (opcional)
+  "activo": boolean                // default: true
+}
+
+RESPONSE (BusResponse):
+{
+  "id": number,
+  "cooperativaId": number,
+  "numeroInterno": "string",
+  "placa": "string",
+  "chasisMarca": "string",
+  "carroceriaMarca": "string",
+  "fotoUrl": "string",
+  "activo": boolean
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/cooperativas/{cooperativaId}/buses
+────────────────────────────────────────────────────────────────────────────
+Descripción: Listar buses de una cooperativa
+Perfil: dev
+Autenticación: Requerida
+
+PATH PARAMETERS:
+• cooperativaId (number) - ID de la cooperativa
+
+QUERY PARAMETERS:
+• page (int, default: 0) - Número de página
+• size (int, default: 20) - Tamaño de página
+
+RESPONSE (Page<BusResponse>):
+{
+  "content": [
+    {
+      "id": number,
+      "cooperativaId": number,
+      "numeroInterno": "string",
+      "placa": "string",
+      "chasisMarca": "string",
+      "carroceriaMarca": "string",
+      "fotoUrl": "string",
+      "activo": boolean
+    }
+  ],
+  "totalElements": number,
+  "totalPages": number,
+  "size": number,
+  "number": number
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/buses/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener un bus por ID
+Perfil: dev
+Autenticación: Requerida
+
+PATH PARAMETERS:
+• id (number) - ID del bus
+
+RESPONSE (BusResponse):
+{
+  "id": number,
+  "cooperativaId": number,
+  "numeroInterno": "string",
+  "placa": "string",
+  "chasisMarca": "string",
+  "carroceriaMarca": "string",
+  "fotoUrl": "string",
+  "activo": boolean
+}
+
+ERRORES:
+• 404 Not Found - Bus no existe
+
+
+================================================================================
+                      MÓDULO: CATÁLOGOS - FRECUENCIAS
+================================================================================
+
+ENDPOINT: POST /api/cooperativas/{cooperativaId}/frecuencias
+────────────────────────────────────────────────────────────────────────────
+Descripción: Crear nueva frecuencia/ruta para una cooperativa
+Perfil: dev
+Autenticación: Requerida (COOPERATIVA|ADMIN)
+Status: 201 Created
+
+PATH PARAMETERS:
+• cooperativaId (number) - ID de la cooperativa
+
+REQUEST BODY (FrecuenciaCreateRequest):
+{
+  "origen": "string",              // max 120 (requerido)
+  "destino": "string",             // max 120 (requerido)
+  "horaSalida": "string",          // HH:mm o HH:mm:ss (requerido)
+  "duracionEstimadaMin": number,   // min 0 (opcional)
+  "diasOperacion": "string",       // max 32 (opcional, ej: "L-D")
+  "activa": boolean                // default: true
+}
+
+RESPONSE (FrecuenciaResponse):
+{
+  "id": number,
+  "cooperativaId": number,
+  "origen": "string",
+  "destino": "string",
+  "horaSalida": "string",          // Formato HH:mm
+  "duracionEstimadaMin": number,
+  "diasOperacion": "string",
+  "activa": boolean
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/cooperativas/{cooperativaId}/frecuencias
+────────────────────────────────────────────────────────────────────────────
+Descripción: Listar frecuencias de una cooperativa
+Perfil: dev
+Autenticación: Requerida
+
+PATH PARAMETERS:
+• cooperativaId (number) - ID de la cooperativa
+
+QUERY PARAMETERS:
+• search (string, opcional) - Búsqueda por origen o destino
+• page (int, default: 0) - Número de página
+• size (int, default: 20) - Tamaño de página
+
+RESPONSE (Page<FrecuenciaResponse>):
+{
+  "content": [
+    {
+      "id": number,
+      "cooperativaId": number,
+      "origen": "string",
+      "destino": "string",
+      "horaSalida": "string",
+      "duracionEstimadaMin": number,
+      "diasOperacion": "string",
+      "activa": boolean
+    }
+  ],
+  "totalElements": number,
+  "totalPages": number,
+  "size": number,
+  "number": number
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/frecuencias/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener una frecuencia por ID
+Perfil: dev
+Autenticación: Requerida
+
+PATH PARAMETERS:
+• id (number) - ID de la frecuencia
+
+RESPONSE (FrecuenciaResponse):
+{
+  "id": number,
+  "cooperativaId": number,
+  "origen": "string",
+  "destino": "string",
+  "horaSalida": "string",
+  "duracionEstimadaMin": number,
+  "diasOperacion": "string",
+  "activa": boolean
+}
+
+ERRORES:
+• 404 Not Found - Frecuencia no existe
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: PUT /api/frecuencias/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Actualizar frecuencia existente
+Perfil: dev
+Autenticación: Requerida (COOPERATIVA|ADMIN)
+
+PATH PARAMETERS:
+• id (number) - ID de la frecuencia
+
+REQUEST BODY (FrecuenciaUpdateRequest):
+{
+  "origen": "string",              // max 120 (opcional)
+  "destino": "string",             // max 120 (opcional)
+  "horaSalida": "string",          // HH:mm (opcional)
+  "duracionEstimadaMin": number,   // (opcional)
+  "diasOperacion": "string",       // (opcional)
+  "activa": boolean                // (opcional)
+}
+
+RESPONSE (FrecuenciaResponse):
+{
+  // Misma estructura que GET
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: DELETE /api/frecuencias/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Eliminar frecuencia (borrado lógico)
+Perfil: dev
+Autenticación: Requerida (COOPERATIVA|ADMIN)
+Status: 204 No Content
+
+PATH PARAMETERS:
+• id (number) - ID de la frecuencia
+
+RESPONSE: Sin contenido
+
+
+================================================================================
+                      MÓDULO: CATÁLOGOS - PARADAS
+================================================================================
+
+ENDPOINT: POST /api/frecuencias/{frecuenciaId}/paradas
+────────────────────────────────────────────────────────────────────────────
+Descripción: Agregar parada a una frecuencia
+Perfil: dev
+Autenticación: Requerida (COOPERATIVA|ADMIN)
+Status: 201 Created
+
+PATH PARAMETERS:
+• frecuenciaId (number) - ID de la frecuencia
+
+REQUEST BODY (ParadaCreateRequest):
+{
+  "ciudad": "string",              // max 120 (requerido)
+  "orden": number,                 // min 0 (requerido)
+  "horaEstimada": "string"         // HH:mm, HH:mm:ss, 730, 7.30, etc (opcional)
+}
+
+RESPONSE (ParadaResponse):
+{
+  "id": number,
+  "frecuenciaId": number,
+  "ciudad": "string",
+  "orden": number,
+  "horaEstimada": "string"         // Formato normalizado HH:mm
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/frecuencias/{frecuenciaId}/paradas
+────────────────────────────────────────────────────────────────────────────
+Descripción: Listar todas las paradas de una frecuencia (ordenadas)
+Perfil: dev
+Autenticación: Requerida
+
+PATH PARAMETERS:
+• frecuenciaId (number) - ID de la frecuencia
+
+RESPONSE (List<ParadaResponse>):
+[
+  {
+    "id": number,
+    "frecuenciaId": number,
+    "ciudad": "string",
+    "orden": number,
+    "horaEstimada": "string"
+  }
+]
+
+NOTA: Las paradas se retornan ordenadas por el campo "orden"
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: GET /api/paradas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Obtener una parada por ID
+Perfil: dev
+Autenticación: Requerida
+
+PATH PARAMETERS:
+• id (number) - ID de la parada
+
+RESPONSE (ParadaResponse):
+{
+  "id": number,
+  "frecuenciaId": number,
+  "ciudad": "string",
+  "orden": number,
+  "horaEstimada": "string"
+}
+
+ERRORES:
+• 404 Not Found - Parada no existe
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: PUT /api/paradas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Actualizar parada existente
+Perfil: dev
+Autenticación: Requerida (COOPERATIVA|ADMIN)
+
+PATH PARAMETERS:
+• id (number) - ID de la parada
+
+REQUEST BODY (ParadaUpdateRequest):
+{
+  "ciudad": "string",              // max 120 (opcional)
+  "orden": number,                 // min 0 (opcional)
+  "horaEstimada": "string"         // (opcional)
+}
+
+RESPONSE (ParadaResponse):
+{
+  // Misma estructura que GET
+}
+
+
+────────────────────────────────────────────────────────────────────────────
+ENDPOINT: DELETE /api/paradas/{id}
+────────────────────────────────────────────────────────────────────────────
+Descripción: Eliminar parada permanentemente
+Perfil: dev
+Autenticación: Requerida (COOPERATIVA|ADMIN)
+Status: 204 No Content
+
+PATH PARAMETERS:
+• id (number) - ID de la parada
+
+RESPONSE: Sin contenido
+
+NOTA: Este es un borrado físico (no lógico)
+
+
+================================================================================
+                         RELACIONES ENTRE ENTIDADES
+================================================================================
+
+DIAGRAMA DE RELACIONES:
+
+AppUser (1) ──────────────────────────> (1) UserToken
+   │                                         │
+   └─ userId ────────────────────────────── userId
+   
+Cooperativa (1) ─┬─────> (N) Bus
+                 │          └─ cooperativaId → Cooperativa.id
+                 │
+                 └─────> (N) Frecuencia
+                            └─ cooperativaId → Cooperativa.id
+                            
+Frecuencia (1) ──────────> (N) Parada
+   │                           └─ frecuenciaId → Frecuencia.id
+   │
+   └────────────────────────> (N) Viaje (no persistido en stub)
+
+
+FLUJO DE DATOS TÍPICO:
+
+1. Usuario se registra → AppUser + UserToken
+2. Admin crea Cooperativa
+3. Cooperativa crea Bus
+4. Cooperativa crea Frecuencia (ruta)
+5. Cooperativa agrega Paradas a Frecuencia
+6. Sistema genera Viajes basados en Frecuencias
+7. Cliente busca rutas → retorna Frecuencias con disponibilidad
+8. Cliente selecciona viaje → crea Reserva
+9. Cliente paga → actualiza estado Reserva
+10. Cliente emite boleto → genera Boleto con código QR
+11. Oficinista escanea boleto → valida y marca como usado
+
+
+================================================================================
+                         REGLAS DE NEGOCIO
+================================================================================
+
+RESERVAS:
+• Expiración: 15 minutos desde creación
+• Estados posibles: pendiente → pagado → cancelado/caducado
+• Solo se pueden emitir boletos para reservas pagadas
+• No se permite modificar reservas, solo crear nuevas
+
+PAGOS:
+• Métodos soportados:
+  - Transferencia bancaria (con comprobante)
+  - PayPal (webhook)
+• Los pagos por transferencia requieren validación manual
+• PayPal actualiza automáticamente vía webhook
+
+BOLETOS:
+• Código único de 8 caracteres alfanuméricos
+• Incluye código QR para escaneo
+• Estados: emitido → usado → anulado
+• No se permite reutilizar boletos usados
+
+EMBARQUE:
+• Validación por código mínimo 6 caracteres
+• Primer escaneo marca el boleto como usado
+• Escaneos subsecuentes rechazan el acceso
+• Se registra log de todos los escaneos
+
+FRECUENCIAS:
+• Horarios en formato HH:mm (24 horas)
+• Soporta diferentes días de operación
+• Puede tener múltiples paradas intermedias
+• Las paradas se ordenan secuencialmente
+
+COOPERATIVAS:
+• RUC único (si se proporciona)
+• Borrado lógico (marca activo=false)
+• Una cooperativa puede tener múltiples buses y frecuencias
+
+
+================================================================================
+                         CONSIDERACIONES PARA EL FRONTEND
+================================================================================
+
+AUTENTICACIÓN:
+• Guardar token JWT en almacenamiento local seguro
+• Incluir en header: Authorization: Bearer {token}
+• Tokens expiran en 30 días
+• Renovar token con login antes de expiración
+
+MANEJO DE ERRORES:
+• 400 Bad Request - Validación de datos
+• 401 Unauthorized - Token inválido o expirado
+• 403 Forbidden - Sin permisos para el recurso
+• 404 Not Found - Recurso no encontrado
+• 409 Conflict - Conflicto (ej: email duplicado)
+• 500 Internal Server Error - Error del servidor
+
+PAGINACIÓN:
+• Usar parámetros page (0-indexed) y size
+• Respuesta incluye totalElements y totalPages
+• Size por defecto: 20 elementos
+
+FECHAS Y HORAS:
+• Fechas: YYYY-MM-DD
+• Horas: HH:mm (24 horas)
+• Timestamps: ISO8601 con offset (YYYY-MM-DDTHH:mm:ss±HH:mm)
+
+BÚSQUEDAS:
+• Usar parámetro "search" para filtros de texto
+• Búsquedas son case-insensitive
+• Búsqueda parcial soportada (LIKE %search%)
+
+ARCHIVOS:
+• Endpoint /pagos/transferencia usa multipart/form-data
+• Campo "comprobante" para el archivo
+• Otros campos como form-data regulares
+
+ESTADOS Y FLUJOS:
+• Reserva: pendiente → pagado → boleto emitido
+• Boleto: emitido → usado (embarque)
+• Validar expiraciones de reservas antes de pagar
+• Mostrar countdown de 15 minutos en reservas
+
+ROLES Y PERMISOS:
+• CLIENTE: Ver rutas, crear reservas, pagar, ver boletos
+• OFICINISTA: Escanear boletos para embarque
+• COOPERATIVA: CRUD de buses, frecuencias, paradas
+• ADMIN: Acceso completo + configuración del sistema
+
+
+================================================================================
+                         ENDPOINTS POR ROL
+================================================================================
+
+CLIENTE (App Móvil):
+├─ POST /auth/login
+├─ POST /auth/register
+├─ GET /users/me
+├─ POST /auth/logout
+├─ GET /rutas/buscar
+├─ GET /viajes
+├─ GET /viajes/{id}/disponibilidad
+├─ GET /viajes/{id}/bus
+├─ POST /reservas
+├─ GET /reservas/{id}
+├─ POST /pagos/transferencia
+├─ POST /boletos/emitir
+├─ GET /boletos/{codigo}
+└─ GET /configuracion
+
+OFICINISTA:
+├─ POST /auth/login
+├─ GET /users/me
+├─ POST /embarque/scan
+└─ POST /auth/logout
+
+COOPERATIVA:
+├─ POST /auth/login
+├─ GET /users/me
+├─ POST /cooperativas/{id}/buses
+├─ GET /cooperativas/{id}/buses
+├─ GET /buses/{id}
+├─ POST /cooperativas/{id}/frecuencias
+├─ GET /cooperativas/{id}/frecuencias
+├─ GET /frecuencias/{id}
+├─ PUT /frecuencias/{id}
+├─ DELETE /frecuencias/{id}
+├─ POST /frecuencias/{id}/paradas
+├─ GET /frecuencias/{id}/paradas
+├─ GET /paradas/{id}
+├─ PUT /paradas/{id}
+├─ DELETE /paradas/{id}
+└─ POST /auth/logout
+
+ADMIN:
+├─ Todos los endpoints de COOPERATIVA
+├─ POST /cooperativas
+├─ GET /cooperativas
+├─ GET /cooperativas/{id}
+├─ PUT /cooperativas/{id}
+├─ DELETE /cooperativas/{id}
+├─ PUT /configuracion
+└─ POST /hojas-ruta/generar
+
+
+================================================================================
+                         EJEMPLOS DE USO
+================================================================================
+
+FLUJO COMPLETO - COMPRA DE BOLETO:
+
+1. REGISTRO
+   POST /api/auth/register
+   {
+     "email": "cliente@example.com",
+     "password": "pass123",
+     "nombres": "Juan",
+     "apellidos": "Pérez"
+   }
+   → Retorna token
+
+2. BUSCAR RUTAS
+   GET /api/rutas/buscar?origen=Quito&destino=Loja&fecha=2025-12-01
+   → Retorna lista de frecuencias con disponibilidad
+
+3. VER DISPONIBILIDAD
+   GET /api/viajes/1001/disponibilidad
+   → Retorna asientos disponibles por tipo
+
+4. CREAR RESERVA
+   POST /api/reservas
+   Authorization: Bearer {token}
+   {
+     "viajeId": 1001,
+     "tramoDestino": "Loja",
+     "asientos": ["1A", "1B"],
+     "tipoAsiento": "Normal"
+   }
+   → Retorna reserva con ID y fecha de expiración (15 min)
+
+5. PAGAR CON TRANSFERENCIA
+   POST /api/pagos/transferencia
+   Authorization: Bearer {token}
+   Form Data:
+   - reservaId: 1001
+   - monto: 20.00
+   - referencia: "REF-12345"
+   - comprobante: [archivo]
+   → Marca reserva como pagada
+
+6. EMITIR BOLETO
+   POST /api/boletos/emitir
+   Authorization: Bearer {token}
+   {
+     "reservaId": 1001
+   }
+   → Retorna boleto con código y QR
+
+7. CONSULTAR BOLETO
+   GET /api/boletos/A1B2C3D4
+   → Retorna detalles del boleto
+
+8. ESCANEAR PARA EMBARQUE (Oficinista)
+   POST /api/embarque/scan
+   Authorization: Bearer {token_oficinista}
+   {
+     "codigo": "A1B2C3D4"
+   }
+   → Valida y marca como usado
+
+
+FLUJO ADMINISTRACIÓN - CREAR RUTA:
+
+1. CREAR COOPERATIVA
+   POST /api/cooperativas
+   Authorization: Bearer {token_admin}
+   {
+     "nombre": "Trans Loja",
+     "ruc": "1234567890001",
+     "activo": true
+   }
+   → Retorna cooperativa con ID
+
+2. CREAR BUS
+   POST /api/cooperativas/1/buses
+   Authorization: Bearer {token_cooperativa}
+   {
+     "placa": "ABC-1234",
+     "numeroInterno": "10",
+     "chasisMarca": "Volvo",
+     "carroceriaMarca": "Marcopolo"
+   }
+   → Retorna bus con ID
+
+3. CREAR FRECUENCIA
+   POST /api/cooperativas/1/frecuencias
+   Authorization: Bearer {token_cooperativa}
+   {
+     "origen": "Quito",
+     "destino": "Loja",
+     "horaSalida": "18:00",
+     "duracionEstimadaMin": 720,
+     "diasOperacion": "L-D",
+     "activa": true
+   }
+   → Retorna frecuencia con ID
+
+4. AGREGAR PARADAS
+   POST /api/frecuencias/1/paradas
+   Authorization: Bearer {token_cooperativa}
+   {
+     "ciudad": "Latacunga",
+     "orden": 1,
+     "horaEstimada": "20:00"
+   }
+   
+   POST /api/frecuencias/1/paradas
+   {
+     "ciudad": "Ambato",
+     "orden": 2,
+     "horaEstimada": "21:30"
+   }
+   → Se crea ruta con paradas intermedias
+
+
+================================================================================
+                              FIN DEL DOCUMENTO
+================================================================================
+
+Documento generado para facilitar la integración con aplicaciones frontend.
+Para consultas técnicas adicionales, revisar la documentación complementaria:
+- DOCUMENTACION_API_CLIENTE.md
+- MAPA_ENDPOINTS.md
+- GUIA_INTEGRACION_MOVIL.md
+
+Proyecto: Backend AndinoBus - SmartCode
+Framework: Spring Boot 3.5.7
+Base de datos: PostgreSQL
+Versión: 1.0

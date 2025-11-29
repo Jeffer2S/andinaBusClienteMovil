@@ -1,0 +1,1360 @@
+{
+	"info": {
+		"_postman_id": "backend-andinobus-complete-v2",
+		"name": "Backend AndinoBus - Sistema Completo v2.0",
+		"description": "Colección completa de endpoints para el Backend AndinoBus - SmartCode\nIncluye todos los módulos: Autenticación, Catálogos, Reservas, Ventas, Embarque, Operación, Configuración y Ubicación\n\nActualizado: 25 de noviembre de 2025",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "🔐 AUTENTICACIÓN",
+			"item": [
+				{
+					"name": "Login Cliente (App Móvil)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"cliente@example.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login-cliente",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login-cliente"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login Cooperativa",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@cooperativa.com\",\n  \"password\": \"admin123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login-cooperativa",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login-cooperativa"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login Admin Sistema",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@sistema.com\",\n  \"password\": \"admin123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login-admin",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login-admin"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login Genérico",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"usuario@example.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Registro Cliente",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"nuevocliente@example.com\",\n  \"password\": \"password123\",\n  \"nombres\": \"Juan\",\n  \"apellidos\": \"Pérez\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "register"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Mi Perfil",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users/me",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users", "me"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/auth/logout",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "logout"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reset Passwords Cooperativa (DEV)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/reset-cooperativa-passwords",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "reset-cooperativa-passwords"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🏢 CATÁLOGOS - COOPERATIVAS",
+			"item": [
+				{
+					"name": "Crear Cooperativa",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nombre\": \"Trans Loja\",\n  \"ruc\": \"1234567890001\",\n  \"logoUrl\": \"https://example.com/logo.png\",\n  \"activo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Cooperativas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas?search=&page=0&size=20",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas"],
+							"query": [
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Cooperativa por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Cooperativa",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nombre\": \"Trans Loja Actualizada\",\n  \"ruc\": \"1234567890001\",\n  \"logoUrl\": \"https://example.com/logo-nuevo.png\",\n  \"activo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Eliminar Cooperativa",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas", "1"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🚌 CATÁLOGOS - BUSES",
+			"item": [
+				{
+					"name": "Crear Bus",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"numeroInterno\": \"BUS-001\",\n  \"placa\": \"ABC-1234\",\n  \"chasisMarca\": \"Volvo\",\n  \"carroceriaMarca\": \"Marcopolo\",\n  \"fotoUrl\": \"https://example.com/bus.jpg\",\n  \"activo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas/1/buses",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas", "1", "buses"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Buses de Cooperativa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas/1/buses?page=0&size=20",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas", "1", "buses"],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Bus por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/buses/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "buses", "1"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🛣️ CATÁLOGOS - FRECUENCIAS",
+			"item": [
+				{
+					"name": "Crear Frecuencia",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"origen\": \"Quito\",\n  \"destino\": \"Loja\",\n  \"horaSalida\": \"18:00\",\n  \"duracionEstimadaMin\": 720,\n  \"diasOperacion\": \"L-D\",\n  \"activa\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas/1/frecuencias",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas", "1", "frecuencias"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Frecuencias de Cooperativa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/cooperativas/1/frecuencias?search=&page=0&size=20",
+							"host": ["{{base_url}}"],
+							"path": ["api", "cooperativas", "1", "frecuencias"],
+							"query": [
+								{
+									"key": "search",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Frecuencia por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/frecuencias/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "frecuencias", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Frecuencia",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"origen\": \"Quito\",\n  \"destino\": \"Loja\",\n  \"horaSalida\": \"19:00\",\n  \"duracionEstimadaMin\": 700,\n  \"diasOperacion\": \"L-V\",\n  \"activa\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/frecuencias/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "frecuencias", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Eliminar Frecuencia",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/frecuencias/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "frecuencias", "1"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "📍 CATÁLOGOS - PARADAS",
+			"item": [
+				{
+					"name": "Crear Parada",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ciudad\": \"Latacunga\",\n  \"orden\": 1,\n  \"horaEstimada\": \"20:00\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/frecuencias/1/paradas",
+							"host": ["{{base_url}}"],
+							"path": ["api", "frecuencias", "1", "paradas"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Listar Paradas de Frecuencia",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/frecuencias/1/paradas",
+							"host": ["{{base_url}}"],
+							"path": ["api", "frecuencias", "1", "paradas"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Parada por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/paradas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "paradas", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Parada",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ciudad\": \"Latacunga Centro\",\n  \"orden\": 1,\n  \"horaEstimada\": \"20:15\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/paradas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "paradas", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Eliminar Parada",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/paradas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "paradas", "1"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🔍 RUTAS Y VIAJES",
+			"item": [
+				{
+					"name": "Buscar Rutas",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/rutas/buscar?origen=Quito&destino=Loja&fecha=2025-12-01&cooperativa=&tipoAsiento=&tipoViaje=&page=0&size=20",
+							"host": ["{{base_url}}"],
+							"path": ["api", "rutas", "buscar"],
+							"query": [
+								{
+									"key": "origen",
+									"value": "Quito"
+								},
+								{
+									"key": "destino",
+									"value": "Loja"
+								},
+								{
+									"key": "fecha",
+									"value": "2025-12-01"
+								},
+								{
+									"key": "cooperativa",
+									"value": ""
+								},
+								{
+									"key": "tipoAsiento",
+									"value": ""
+								},
+								{
+									"key": "tipoViaje",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Viajes por Fecha",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/viajes?fecha=2025-12-01&page=0&size=20",
+							"host": ["{{base_url}}"],
+							"path": ["api", "viajes"],
+							"query": [
+								{
+									"key": "fecha",
+									"value": "2025-12-01"
+								},
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Disponibilidad de Viaje",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/viajes/1/disponibilidad",
+							"host": ["{{base_url}}"],
+							"path": ["api", "viajes", "1", "disponibilidad"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Bus del Viaje",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/viajes/1/bus",
+							"host": ["{{base_url}}"],
+							"path": ["api", "viajes", "1", "bus"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "📝 RESERVAS AVANZADAS",
+			"item": [
+				{
+					"name": "Crear Reserva",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cliente_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"viajeId\": 1,\n  \"clienteEmail\": \"cliente@example.com\",\n  \"asientos\": 2,\n  \"monto\": 25.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/reservas",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Reserva por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/reservas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Mis Reservas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cliente_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/reservas/mis-reservas?page=0&size=20",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas", "mis-reservas"],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Cancelar Reserva",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cliente_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/reservas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Asientos Ocupados por Viaje",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/reservas/viaje/1/asientos",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas", "viaje", "1", "asientos"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Estadísticas Asientos por Frecuencia",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/reservas/frecuencia/1/asientos",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas", "frecuencia", "1", "asientos"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reservas por Cooperativa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/reservas/cooperativa/1?fecha=&estado=&page=0&size=20",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas", "cooperativa", "1"],
+							"query": [
+								{
+									"key": "fecha",
+									"value": ""
+								},
+								{
+									"key": "estado",
+									"value": ""
+								},
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "💰 VENTAS Y PAGOS",
+			"item": [
+				{
+					"name": "Crear Reserva (Ventas Originales)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cliente_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"viajeId\": 1,\n  \"tramoOrigen\": \"Quito\",\n  \"tramoDestino\": \"Loja\",\n  \"asientos\": [\"1A\", \"1B\"],\n  \"tipoAsiento\": \"Normal\",\n  \"clienteId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/reservas",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Detalles Reserva (Ventas)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/reservas/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "reservas", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pago por Transferencia",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cliente_token}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "reservaId",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "monto",
+									"value": "25.00",
+									"type": "text"
+								},
+								{
+									"key": "referencia",
+									"value": "REF-12345",
+									"type": "text"
+								},
+								{
+									"key": "comprobante",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/pagos/transferencia",
+							"host": ["{{base_url}}"],
+							"path": ["api", "pagos", "transferencia"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Webhook PayPal",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"event_type\": \"PAYMENT.CAPTURE.COMPLETED\",\n  \"resource_id\": \"PAY123456789\",\n  \"amount\": 25.00,\n  \"currency\": \"USD\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/pagos/paypal/webhook",
+							"host": ["{{base_url}}"],
+							"path": ["api", "pagos", "paypal", "webhook"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Confirmar Pago",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reservaId\": 1,\n  \"metodoPago\": \"TRANSFERENCIA\",\n  \"referencia\": \"REF-12345\",\n  \"monto\": 25.00\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pagos/confirmar",
+							"host": ["{{base_url}}"],
+							"path": ["pagos", "confirmar"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Venta Presencial",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{oficinista_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"viajeId\": 1,\n  \"clienteNombre\": \"Ana García\",\n  \"clienteCedula\": \"1345678901\",\n  \"clienteTelefono\": \"0999123456\",\n  \"asientos\": 1,\n  \"monto\": 12.50,\n  \"metodoPago\": \"EFECTIVO\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas-presenciales",
+							"host": ["{{base_url}}"],
+							"path": ["api", "ventas-presenciales"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🎫 BOLETOS",
+			"item": [
+				{
+					"name": "Emitir Boleto",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cliente_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reservaId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/boletos/emitir",
+							"host": ["{{base_url}}"],
+							"path": ["api", "boletos", "emitir"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Boleto por Código",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/boletos/A1B2C3D4",
+							"host": ["{{base_url}}"],
+							"path": ["api", "boletos", "A1B2C3D4"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Boleto por Reserva",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/boletos/reserva/1",
+							"host": ["{{base_url}}"],
+							"path": ["boletos", "reserva", "1"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "✅ EMBARQUE",
+			"item": [
+				{
+					"name": "Escanear Boleto",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{oficinista_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigo\": \"A1B2C3D4\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/embarque/scan",
+							"host": ["{{base_url}}"],
+							"path": ["api", "embarque", "scan"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Escanear Boleto (Typo URL)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{oficinista_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigo\": \"A1B2C3D4\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/embarcque/scan",
+							"host": ["{{base_url}}"],
+							"path": ["api", "embarcque", "scan"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🗂️ OPERACIÓN",
+			"item": [
+				{
+					"name": "Generar Hojas de Ruta",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{cooperativa_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fecha\": \"2025-12-01\",\n  \"cooperativaId\": 1,\n  \"modo\": \"auto\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/hojas-ruta/generar",
+							"host": ["{{base_url}}"],
+							"path": ["api", "hojas-ruta", "generar"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "⚙️ CONFIGURACIÓN",
+			"item": [
+				{
+					"name": "Obtener Configuración",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/configuracion",
+							"host": ["{{base_url}}"],
+							"path": ["api", "configuracion"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Configuración",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"logoUrl\": \"https://example.com/logo.png\",\n  \"colorPrimario\": \"#0052CC\",\n  \"colorSecundario\": \"#36B37E\",\n  \"facebook\": \"https://facebook.com/andinobus\",\n  \"instagram\": \"https://instagram.com/andinobus\",\n  \"soporteEmail\": \"soporte@andinobus.com\",\n  \"soporteTelefono\": \"+593-999-123-456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/configuracion",
+							"host": ["{{base_url}}"],
+							"path": ["api", "configuracion"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🌍 UBICACIÓN GEOGRÁFICA",
+			"item": [
+				{
+					"name": "Listar Provincias",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/ubicacion/provincias",
+							"host": ["{{base_url}}"],
+							"path": ["api", "ubicacion", "provincias"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Provincia por Nombre",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/ubicacion/provincias/Pichincha",
+							"host": ["{{base_url}}"],
+							"path": ["api", "ubicacion", "provincias", "Pichincha"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "📊 PLANIFICACIÓN (CSV)",
+			"item": [
+				{
+					"name": "Procesar CSV de Planificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/planificacion/procesar-csv",
+							"host": ["{{base_url}}"],
+							"path": ["planificacion", "procesar-csv"]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "cliente_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "cooperativa_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "oficinista_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "admin_token",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
