@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { StatusBar } from 'expo-status-bar';
-import { AuthProvider, useAuth } from './src/contexts/AuthContext';
+import { AuthProvider, useAuth, TicketsProvider, ReservationsProvider } from './src/contexts';
 import { LoadingScreen } from './src/components';
 import {
   LoginScreen,
@@ -19,6 +19,10 @@ import { RouteResultsScreen } from './src/screens/client/RouteResultsScreen';
 import { TripDetailsScreen } from './src/screens/client/TripDetailsScreen';
 import { SeatSelectionScreen } from './src/screens/client/SeatSelectionScreen';
 import { ReservationSummaryScreen } from './src/screens/client/ReservationSummaryScreen';
+import { MyTicketsScreen } from './src/screens/client/MyTicketsScreen';
+import { MyReservationsScreen } from './src/screens/client/MyReservationsScreen';
+import { PaymentScreen } from './src/screens/client/PaymentScreen';
+import { TicketDetailScreen } from './src/screens/client/TicketDetailScreen';
 
 // Pantallas heredadas del proyecto original (mantener compatibilidad)
 //import { ClientServicesScreen } from './src/screens/client/ClientServicesScreen';
@@ -107,9 +111,39 @@ const AppNavigator: React.FC = () => {
                   }}
                 />
                 
+                {/* Mis Boletos y Reservas */}
+                <Stack.Screen 
+                  name="MyTickets" 
+                  component={MyTicketsScreen}
+                  options={{ 
+                    headerShown: false,
+                  }}
+                />
                 
+                <Stack.Screen 
+                  name="MyReservations" 
+                  component={MyReservationsScreen}
+                  options={{ 
+                    headerShown: false,
+                  }}
+                />
                 
-          
+                {/* Detalle de Boleto y Pago */}
+                <Stack.Screen 
+                  name="TicketDetail" 
+                  component={TicketDetailScreen}
+                  options={{ 
+                    headerShown: false,
+                  }}
+                />
+                
+                <Stack.Screen 
+                  name="Payment" 
+                  component={PaymentScreen}
+                  options={{ 
+                    headerShown: false,
+                  }}
+                />
                 
                 {/* Perfil del cliente */}
                 <Stack.Screen 
@@ -172,8 +206,12 @@ const AppNavigator: React.FC = () => {
 export default function App() {
   return (
     <AuthProvider>
-      <StatusBar style="light" backgroundColor="#2C3E50" />
-      <AppNavigator />
+      <TicketsProvider>
+        <ReservationsProvider>
+          <StatusBar style="light" backgroundColor="#2C3E50" />
+          <AppNavigator />
+        </ReservationsProvider>
+      </TicketsProvider>
     </AuthProvider>
   );
 }

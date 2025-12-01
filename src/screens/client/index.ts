@@ -9,5 +9,8 @@ export { TripDetailsScreen } from './TripDetailsScreen';
 export { SeatSelectionScreen } from './SeatSelectionScreen';
 export { ReservationSummaryScreen } from './ReservationSummaryScreen';
 
-// Pantallas de reservas y boletos (pendientes de transformación)
-export { ClientAppointmentsScreen } from './ClientAppointmentsScreen';
+// Pantallas de gestión de reservas y boletos
+export { MyTicketsScreen } from './MyTicketsScreen';
+export { MyReservationsScreen } from './MyReservationsScreen';
+export { PaymentScreen } from './PaymentScreen';
+export { TicketDetailScreen } from './TicketDetailScreen';

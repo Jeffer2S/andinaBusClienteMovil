@@ -12,9 +12,10 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
 import { CustomButton } from '../../components';
 import { COLORS, FONT_SIZES, SPACING } from '../../constants';
-import { apiService } from '../../services/apiService';
+import { andinoBusApi } from '../../services/andinoBusApi';
 import { formatPrice } from '../../utils';
 import { RootStackParamList, Viaje, DisponibilidadAsientos, CrearReservaRequest } from '../../types';
+import { useReservations } from '../../contexts';
 
 type SeatSelectionNavigationProp = StackNavigationProp<RootStackParamList, 'SeatSelection'>;
 type SeatSelectionRouteProp = RouteProp<RootStackParamList, 'SeatSelection'>;
@@ -26,26 +27,70 @@ interface Props {
 
 export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
   const { viaje, disponibilidad } = route.params;
+  const { addReserva, reservas: reservasContext } = useReservations();
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [selectedSeatType, setSelectedSeatType] = useState(disponibilidad.tiposAsiento[0]?.tipo || 'Normal');
   const [loading, setLoading] = useState(false);
 
-  // Generar layout de asientos (simulación de 45 asientos en configuración 2-2)
+  // Obtener asientos ya reservados localmente para este viaje
+  const getLocallyReservedSeats = (): string[] => {
+    const reservedSeats: string[] = [];
+    
+    // Filtrar reservas del mismo viaje (mismo viajeId y fecha)
+    const sameViajeReservas = reservasContext.filter(reserva => 
+      reserva.viajeId === viaje.id &&
+      reserva.fecha === viaje.fecha &&
+      (reserva.estado === 'pendiente' || reserva.estado === 'pagado')
+    );
+    
+    // Recopilar todos los asientos reservados
+    sameViajeReservas.forEach(reserva => {
+      reservedSeats.push(...reserva.asientos);
+    });
+    
+    console.log('🔒 Asientos reservados localmente para este viaje:', reservedSeats);
+    return reservedSeats;
+  };
+
+  // Generar layout de asientos basado en la capacidad real del bus
   const generateSeatLayout = () => {
     const seats = [];
-    const rows = 12; // 12 filas para ~45 asientos
-    const seatsPerRow = 4;
+    const seatsPerRow = 4; // Configuración 2-2 con pasillo
+    
+    // Calcular total de asientos del bus con manejo seguro
+    let busCapacity = 40; // Default
+    
+    // Opción 1: Si tenemos arrays de asientos disponibles y ocupados
+    if (disponibilidad.asientosDisponibles && disponibilidad.asientosOcupados) {
+      const totalSeats = disponibilidad.asientosDisponibles.length + disponibilidad.asientosOcupados.length;
+      if (totalSeats > 0) busCapacity = totalSeats;
+    }
+    // Opción 2: Si el backend devuelve totalAsientos directamente (formato nuevo)
+    else if ((disponibilidad as any).totalAsientos) {
+      busCapacity = (disponibilidad as any).totalAsientos;
+    }
+    
+    console.log('🪑 Capacidad del bus calculada:', busCapacity);
+    
+    // Calcular número de filas necesarias
+    const rows = Math.ceil(busCapacity / seatsPerRow);
+    let seatCounter = 1; // Contador para numeración consecutiva
     
     for (let row = 1; row <= rows; row++) {
       const seatRow = [];
-      const letters = ['A', 'B', 'C', 'D'];
       
       for (let i = 0; i < seatsPerRow; i++) {
-        const seatNumber = `${row}${letters[i]}`;
-        seatRow.push(seatNumber);
+        // Solo agregar asiento si no excede la capacidad del bus
+        if (seatCounter <= busCapacity) {
+          seatRow.push(seatCounter.toString());
+          seatCounter++;
+        }
       }
       
-      seats.push(seatRow);
+      // Solo agregar la fila si tiene asientos
+      if (seatRow.length > 0) {
+        seats.push(seatRow);
+      }
     }
     
     return seats;
@@ -54,14 +99,41 @@ export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
   const seatLayout = generateSeatLayout();
 
   const getSeatStatus = (seatNumber: string) => {
-    if (disponibilidad.asientosOcupados.includes(seatNumber)) return 'occupied';
+    // Verificar si el asiento está ocupado por el backend
+    let isOccupied = false;
+    
+    if (disponibilidad.asientosOcupados && Array.isArray(disponibilidad.asientosOcupados)) {
+      const seatNumInt = parseInt(seatNumber);
+      isOccupied = disponibilidad.asientosOcupados.some(seat => {
+        // Si el asiento ocupado es numérico, comparar directamente
+        if (!isNaN(parseInt(seat))) {
+          return seat === seatNumber;
+        }
+        // Si es formato antiguo (1A), extraer solo el número
+        return parseInt(seat) === seatNumInt;
+      });
+    }
+    
+    // Verificar si el asiento está reservado localmente
+    const locallyReservedSeats = getLocallyReservedSeats();
+    const isLocallyReserved = locallyReservedSeats.some(seat => {
+      // Normalizar comparación (puede ser "15" o "15A")
+      const seatNum = seat.replace(/[A-Z]/g, '');
+      return seatNum === seatNumber;
+    });
+    
+    if (isLocallyReserved) return 'locally-reserved'; // Nuevo estado
+    if (isOccupied) return 'occupied';
     if (selectedSeats.includes(seatNumber)) return 'selected';
-    if (disponibilidad.asientosDisponibles.includes(seatNumber)) return 'available';
-    return 'unavailable';
+    
+    // Por defecto, todos los asientos están disponibles si no están ocupados
+    return 'available';
   };
 
   const getSeatStyle = (status: string) => {
     switch (status) {
+      case 'locally-reserved':
+        return [styles.seat, styles.seatLocallyReserved];
       case 'occupied':
         return [styles.seat, styles.seatOccupied];
       case 'selected':
@@ -76,7 +148,29 @@ export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
   const handleSeatPress = (seatNumber: string) => {
     const status = getSeatStatus(seatNumber);
     
-    if (status === 'occupied' || status === 'unavailable') return;
+    if (status === 'occupied') {
+      // Verificar si está ocupado por reserva local o backend
+      const locallyReservedSeats = getLocallyReservedSeats();
+      const isLocallyReserved = locallyReservedSeats.some(seat => {
+        const seatNum = seat.replace(/[A-Z]/g, '');
+        return seatNum === seatNumber;
+      });
+      
+      if (isLocallyReserved) {
+        Alert.alert(
+          'Asiento No Disponible',
+          'Este asiento ya está reservado en una de tus reservas activas para este viaje.',
+          [{ text: 'Entendido' }]
+        );
+      } else {
+        Alert.alert(
+          'Asiento Ocupado',
+          'Este asiento ya está ocupado por otro pasajero.',
+          [{ text: 'Entendido' }]
+        );
+      }
+      return;
+    }
     
     if (status === 'selected') {
       // Deseleccionar asiento
@@ -110,20 +204,76 @@ export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
         tramoDestino: viaje.destino,
         asientos: selectedSeats,
         tipoAsiento: selectedSeatType,
+        // Datos adicionales para fallback mock
+        origen: viaje.origen,
+        destino: viaje.destino,
+        fecha: viaje.fecha,
+        horaSalida: viaje.horaSalida,
+        cooperativaNombre: viaje.cooperativaNombre,
+        precio: viaje.precio,
       };
 
-      const response = await apiService.createReservation(reservationData);
+      console.log('📝 Datos de reserva a enviar:', reservationData);
 
-      if (response.status === 'success') {
-        navigation.navigate('ReservationSummary', {
-          reserva: response.data,
-        });
+      const response = await andinoBusApi.createReservation(reservationData);
+
+      console.log('✅ Respuesta del servidor:', response);
+
+      if (response.status === 'success' && response.data) {
+        // Enriquecer la reserva con los datos completos del viaje
+        const reservaCompleta = {
+          ...response.data,
+          origen: viaje.origen,
+          destino: viaje.destino,
+          fecha: viaje.fecha,
+          horaSalida: viaje.horaSalida,
+          cooperativaNombre: viaje.cooperativaNombre,
+        };
+        
+        console.log('📋 Reserva completa con datos del viaje:', reservaCompleta);
+        
+        // Guardar la reserva en el contexto
+        await addReserva(reservaCompleta);
+        console.log('💾 Reserva guardada en ReservationsContext');
+        
+        Alert.alert(
+          '¡Reserva Creada!',
+          `Tu reserva ha sido creada exitosamente. Asientos: ${selectedSeats.join(', ')}`,
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                navigation.navigate('ReservationSummary', {
+                  reserva: reservaCompleta,
+                });
+              }
+            }
+          ]
+        );
       } else {
-        Alert.alert('Error', response.mensaje || 'Error al crear la reserva');
+        console.error('❌ Error en respuesta:', response);
+        Alert.alert(
+          'Error al Crear Reserva',
+          response.mensaje || 'No se pudo crear la reserva. Por favor, intenta nuevamente.'
+        );
       }
     } catch (error: any) {
-      console.error('Error creating reservation:', error);
-      Alert.alert('Error', error.mensaje || 'Error al crear la reserva. Inténtalo nuevamente.');
+      console.error('❌ Error creating reservation:', error);
+      
+      let errorMessage = 'Error al crear la reserva. Inténtalo nuevamente.';
+      
+      if (error.response?.data?.mensaje) {
+        errorMessage = error.response.data.mensaje;
+      } else if (error.mensaje) {
+        errorMessage = error.mensaje;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      Alert.alert(
+        'Error de Conexión',
+        errorMessage + '\n\n¿Los asientos seleccionados están disponibles?'
+      );
     } finally {
       setLoading(false);
     }
@@ -154,6 +304,12 @@ export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
             <View style={styles.legendItem}>
               <View style={[styles.legendSeat, styles.seatSelected]} />
               <Text style={styles.legendText}>Seleccionado</Text>
+            </View>
+          </View>
+          <View style={styles.legendRow}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendSeat, styles.seatLocallyReserved]} />
+              <Text style={styles.legendText}>Reservado por ti</Text>
             </View>
             <View style={styles.legendItem}>
               <View style={[styles.legendSeat, styles.seatOccupied]} />
@@ -492,6 +648,11 @@ const styles = StyleSheet.create({
   seatSelected: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
+  },
+
+  seatLocallyReserved: {
+    backgroundColor: COLORS.warning,
+    borderColor: COLORS.warning,
   },
 
   seatOccupied: {

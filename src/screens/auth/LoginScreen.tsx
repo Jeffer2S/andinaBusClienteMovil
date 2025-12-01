@@ -140,14 +140,14 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             />
 
             {/* Enlaces de ayuda */}
-            <View style={styles.helpLinksContainer}>
+            {/* <View style={styles.helpLinksContainer}>
               <Text 
                 style={styles.helpLinkText}
                 onPress={() => navigation.navigate('ForgotPassword')}
               >
                 ¿Olvidaste tu contraseña?
               </Text>
-            </View>
+            </View> */}
           </View>
         </View>
 

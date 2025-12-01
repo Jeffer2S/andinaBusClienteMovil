@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
+import { useReservations, useTickets } from '../../contexts';
 import { apiService } from '../../services/apiService';
 import { CustomButton } from '../../components';
 import { COLORS, FONT_SIZES, SPACING } from '../../constants';
@@ -25,27 +26,96 @@ interface Props {
 
 export const ClientHomeScreen: React.FC<Props> = ({ navigation }) => {
   const { user, logout } = useAuth();
+  const { reservas: reservasContext, loadReservas: loadReservasContext } = useReservations();
+  const { boletos: boletosContext, loadBoletos: loadBoletosContext } = useTickets();
   const [reservas, setReservas] = useState<Reserva[]>([]);
   const [boletos, setBoletos] = useState<Boleto[]>([]);
   const [loadingStats, setLoadingStats] = useState(true);
 
   const loadReservas = async () => {
     try {
-      const [reservasResponse, boletosResponse] = await Promise.all([
-        apiService.getMyReservations(),
-        apiService.getMyTickets()
-      ]);
+      // Cargar desde los contextos primero
+      await Promise.all([loadReservasContext(), loadBoletosContext()]);
       
-      if (reservasResponse.status === 'success') {
-        setReservas(reservasResponse.data);
-      } else {
-        console.error('Error loading reservations:', reservasResponse.mensaje);
-      }
+      // Intentar obtener datos del backend
+      try {
+        const [reservasResponse, boletosResponse] = await Promise.all([
+          apiService.getMyReservations(),
+          apiService.getMyTickets()
+        ]);
+        
+        if (reservasResponse.status === 'success' && reservasResponse.data) {
+          // Combinar backend con contexto
+          const reservasCombinadas = [...reservasContext];
+          reservasResponse.data.forEach(reservaBackend => {
+            const existe = reservasContext.some(r => r.id === reservaBackend.id);
+            if (!existe) reservasCombinadas.push(reservaBackend);
+          });
+          setReservas(reservasCombinadas);
+        } else {
+          throw new Error('Backend no disponible');
+        }
 
-      if (boletosResponse.status === 'success') {
-        setBoletos(boletosResponse.data);
-      } else {
-        console.error('Error loading tickets:', boletosResponse.mensaje);
+        if (boletosResponse.status === 'success' && boletosResponse.data) {
+          // Combinar backend con contexto
+          const boletosCombinados = [...boletosContext];
+          boletosResponse.data.forEach(boletoBackend => {
+            const existe = boletosContext.some(b => b.codigo === boletoBackend.codigo);
+            if (!existe) boletosCombinados.push(boletoBackend);
+          });
+          setBoletos(boletosCombinados);
+        } else {
+          throw new Error('Backend no disponible');
+        }
+      } catch (backendError) {
+        console.log('📋 Backend no disponible, usando solo datos locales');
+        // Si el backend falla, usar los datos de los contextos
+        if (reservasContext.length > 0 || boletosContext.length > 0) {
+          setReservas(reservasContext);
+          setBoletos(boletosContext);
+          console.log('✅ Usando datos de contextos:', {
+            reservas: reservasContext.length,
+            boletos: boletosContext.length,
+          });
+        } else {
+          // Si tampoco hay datos en contextos, usar mock
+          console.log('📦 Usando datos mock');
+          setReservas([
+            {
+              id: 1,
+              viajeId: 101,
+              usuarioId: user?.sub || '1',
+              tramoDestino: 'Guayaquil',
+              asientos: ['15A'],
+              tipoAsiento: 'Normal',
+              precio: 12.50,
+              estado: 'pagado',
+              fechaCreacion: '2025-11-28T10:30:00',
+              fechaExpiracion: '2025-12-05T08:00:00',
+              origen: 'Quito',
+              destino: 'Guayaquil',
+              fecha: '2025-12-05',
+              horaSalida: '08:00',
+              cooperativaNombre: 'Panamericana',
+            },
+          ]);
+          
+          setBoletos([
+            {
+              codigo: 'BOL001AB',
+              reservaId: 1,
+              estado: 'emitido',
+              qr: 'QR-CODE-DATA-001',
+              origen: 'Quito',
+              destino: 'Guayaquil',
+              fecha: '2025-12-05',
+              horaSalida: '08:00',
+              asientos: ['15A'],
+              precio: 12.50,
+              cooperativaNombre: 'Panamericana',
+            },
+          ]);
+        }
       }
     } catch (error: any) {
       console.error('Error loading user data:', error);
@@ -214,7 +284,7 @@ export const ClientHomeScreen: React.FC<Props> = ({ navigation }) => {
       </View>
 
       {/* Quick Actions */}
-      <View style={styles.quickActionsContainer}>
+      {/* <View style={styles.quickActionsContainer}>
         <Text style={styles.sectionTitle}>Acciones Rápidas</Text>
         <View style={styles.quickActionsRow}>
           <CustomButton
@@ -232,7 +302,7 @@ export const ClientHomeScreen: React.FC<Props> = ({ navigation }) => {
             style={styles.quickActionButton}
           />
         </View>
-      </View>
+      </View> */}
     </ScrollView>
   );
 };

@@ -4,3 +4,4 @@ export { PasswordStrengthIndicator } from './PasswordStrengthIndicator';
 export { LoadingScreen } from './LoadingScreen';
 export { CustomAlert } from './CustomAlert';
 export { CustomPicker } from './CustomPicker';
+export { PayPalButton } from './PayPalButton';

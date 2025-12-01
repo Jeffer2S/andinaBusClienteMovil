@@ -153,7 +153,7 @@ export const SearchRoutesScreen: React.FC<Props> = ({ navigation }) => {
 
         {/* Fecha */}
         <View style={styles.inputContainer}>
-          <Text style={styles.label}>Fecha de Viaje (Opcional)</Text>
+          <Text style={styles.label}>Fecha de Viaje</Text>
           <CustomInput
             value={fecha}
             onChangeText={setFecha}
@@ -162,9 +162,9 @@ export const SearchRoutesScreen: React.FC<Props> = ({ navigation }) => {
             keyboardType="numeric"
             style={styles.input}
           />
-          <Text style={styles.dateHint}>
+          {/* <Text style={styles.dateHint}>
             Opcional: Formato Año-Mes-Día (ej. 2024-12-25) para filtrar resultados
-          </Text>
+          </Text> */}
         </View>
 
         {/* Search Button */}
@@ -178,7 +178,7 @@ export const SearchRoutesScreen: React.FC<Props> = ({ navigation }) => {
       </View>
 
       {/* Quick Cities */}
-      <View style={styles.quickCitiesContainer}>
+      {/* <View style={styles.quickCitiesContainer}>
         <Text style={styles.quickCitiesTitle}>Ciudades Populares</Text>
         <View style={styles.citiesGrid}>
           {['Quito', 'Guayaquil', 'Cuenca', 'Ambato', 'Riobamba', 'Latacunga'].map((city) => (
@@ -198,15 +198,15 @@ export const SearchRoutesScreen: React.FC<Props> = ({ navigation }) => {
             />
           ))}
         </View>
-      </View>
+      </View> */}
 
       {/* Tips */}
-      <View style={styles.tipsContainer}>
+      {/* <View style={styles.tipsContainer}>
         <Text style={styles.tipsTitle}>💡 Consejos</Text>
         <Text style={styles.tipText}>• Reserva con anticipación para mejores precios</Text>
         <Text style={styles.tipText}>• Verifica los horarios de salida disponibles</Text>
         <Text style={styles.tipText}>• Llega 30 minutos antes de la salida</Text>
-      </View>
+      </View> */}
     </ScrollView>
   );
 };

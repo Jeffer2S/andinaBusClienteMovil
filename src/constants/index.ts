@@ -27,6 +27,7 @@ export const API_CONFIG = {
     
     // ==================== PAGOS ====================
     PAGO_TRANSFERENCIA: '/pagos/transferencia',
+    PAGO_PAYPAL: '/pagos/paypal',
     
     // ==================== BOLETOS ====================
     BOLETOS_EMITIR: '/boletos/emitir',
@@ -48,9 +49,11 @@ export const COLORS = {
   error: '#DE350B',        // Rojo para errores
   
   // Grises y neutros
+  white: '#FFFFFF',        // Blanco
   background: '#F8F9FA',   // Fondo principal claro
   surface: '#FFFFFF',      // Superficie de cards/modales
   cardBackground: '#FAFBFC', // Fondo de cards
+  lightGray: '#E1E8ED',    // Gris claro
   text: '#2C3E50',         // Texto principal oscuro
   textSecondary: '#7F8C8D', // Texto secundario gris
   textLight: '#BDC3C7',    // Texto claro

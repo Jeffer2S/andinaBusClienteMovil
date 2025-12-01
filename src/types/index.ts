@@ -137,6 +137,13 @@ export interface CrearReservaRequest {
   tramoDestino: string;
   asientos: string[]; // ["1A", "2B"]
   tipoAsiento: string; // "Normal", "VIP"
+  // Campos opcionales para fallback mock (cuando backend no disponible)
+  origen?: string;
+  destino?: string;
+  fecha?: string;
+  horaSalida?: string;
+  cooperativaNombre?: string;
+  precio?: number;
 }
 
 // Reserva
@@ -337,7 +344,8 @@ export type RootStackParamList = {
     reserva: Reserva; 
   };
   Payment: { 
-    reservaId: number; 
+    reservaId: number;
+    reserva?: Reserva; // Datos completos de la reserva (opcional)
   };
   
   // Boletos y viajes

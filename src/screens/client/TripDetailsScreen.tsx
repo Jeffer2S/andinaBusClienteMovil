@@ -15,7 +15,7 @@ import { CustomButton, LoadingScreen } from '../../components';
 import { COLORS, FONT_SIZES, SPACING } from '../../constants';
 import { apiService } from '../../services/apiService';
 import { formatTime, formatPrice } from '../../utils';
-import { RootStackParamList, Viaje, DisponibilidadAsientos, BusFichaResponse } from '../../types';
+import { RootStackParamList, Viaje, DisponibilidadAsientos, BusFichaResponse, TipoAsiento } from '../../types';
 
 type TripDetailsNavigationProp = StackNavigationProp<RootStackParamList, 'TripDetails'>;
 type TripDetailsRouteProp = RouteProp<RootStackParamList, 'TripDetails'>;
@@ -52,8 +52,45 @@ export const TripDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
       console.log('📊 Respuesta disponibilidad:', disponibilidadRes);
       console.log('🚌 Respuesta bus info:', busInfoRes);
 
-      if (disponibilidadRes.status === 'success') {
-        setDisponibilidad(disponibilidadRes.data);
+      if (disponibilidadRes.status === 'success' && disponibilidadRes.data) {
+        // Verificar si la respuesta tiene el formato nuevo del backend
+        const backendData = disponibilidadRes.data as any;
+        
+        if (backendData.totalAsientos && backendData.porTipo) {
+          // Formato nuevo del backend - transformar al formato esperado
+          console.log('🔄 Transformando formato nuevo del backend');
+          
+          const totalAsientos = backendData.totalAsientos;
+          const porTipo = backendData.porTipo;
+          
+          // Generar array de asientos disponibles (1, 2, 3, ... hasta totalAsientos)
+          const asientosDisponibles: string[] = [];
+          for (let i = 1; i <= totalAsientos; i++) {
+            asientosDisponibles.push(i.toString());
+          }
+          
+          // Construir tiposAsiento desde porTipo
+          const tiposAsiento: TipoAsiento[] = Object.keys(porTipo).map(tipo => ({
+            tipo,
+            precio: tipo === 'VIP' ? 25.00 : 15.00, // Precios por defecto
+            disponibles: porTipo[tipo]
+          }));
+          
+          const disponibilidadTransformada: DisponibilidadAsientos = {
+            asientosDisponibles,
+            asientosOcupados: [],
+            precioNormal: 15.00,
+            precioVip: 25.00,
+            tiposAsiento,
+            // Agregar datos originales para que SeatSelectionScreen pueda usarlos
+            ...(backendData as any)
+          };
+          
+          setDisponibilidad(disponibilidadTransformada);
+        } else {
+          // Formato antiguo - usar directamente
+          setDisponibilidad(disponibilidadRes.data);
+        }
       } else {
         // Fallback con datos calculados
         console.log('⚠️ Usando datos de fallback para disponibilidad');
@@ -78,8 +115,36 @@ export const TripDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
         setDisponibilidad(disponibilidadFallback);
       }
 
-      if (busInfoRes.status === 'success') {
-        setBusInfo(busInfoRes.data);
+      if (busInfoRes.status === 'success' && busInfoRes.data) {
+        const backendBusData = busInfoRes.data as any;
+        
+        // Verificar si es formato nuevo del backend (datos planos)
+        if (backendBusData.busId && backendBusData.placa && !backendBusData.bus) {
+          console.log('🔄 Transformando formato nuevo del backend (Bus Info)');
+          
+          // Transformar al formato esperado
+          const busInfoTransformada: BusFichaResponse = {
+            bus: {
+              id: backendBusData.busId,
+              cooperativaId: viaje.frecuenciaId,
+              placa: backendBusData.placa,
+              numeroInterno: backendBusData.numeroInterno,
+              chasisMarca: backendBusData.chasisMarca,
+              carroceriaMarca: backendBusData.carroceriaMarca,
+              fotoUrl: backendBusData.fotoUrl,
+              activo: true
+            },
+            cooperativa: {
+              id: viaje.frecuenciaId,
+              nombre: backendBusData.cooperativa || viaje.cooperativaNombre,
+              activo: true
+            }
+          };
+          setBusInfo(busInfoTransformada);
+        } else {
+          // Formato antiguo - usar directamente
+          setBusInfo(busInfoRes.data);
+        }
       } else {
         // Fallback con datos simulados
         console.log('⚠️ Usando datos de fallback para bus info');
@@ -187,9 +252,26 @@ export const TripDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
   const getAvailabilityStatus = () => {
     if (!disponibilidad) return { text: 'Cargando...', color: COLORS.textSecondary };
     
-    const available = disponibilidad.asientosDisponibles.length;
-    const total = available + disponibilidad.asientosOcupados.length;
-    const percentage = (available / total) * 100;
+    // Manejo seguro para ambos formatos
+    let available = 0;
+    let total = 0;
+    
+    // Formato nuevo del backend
+    if ((disponibilidad as any).disponibles !== undefined && (disponibilidad as any).totalAsientos !== undefined) {
+      available = (disponibilidad as any).disponibles;
+      total = (disponibilidad as any).totalAsientos;
+    }
+    // Formato antiguo
+    else if (disponibilidad.asientosDisponibles && disponibilidad.asientosOcupados) {
+      available = disponibilidad.asientosDisponibles.length;
+      total = available + disponibilidad.asientosOcupados.length;
+    }
+    // Fallback
+    else {
+      return { text: 'Información no disponible', color: COLORS.textSecondary };
+    }
+    
+    const percentage = total > 0 ? (available / total) * 100 : 0;
     
     if (percentage > 50) return { text: `${available} asientos disponibles`, color: COLORS.success };
     if (percentage > 20) return { text: `${available} asientos disponibles`, color: COLORS.warning };
@@ -287,7 +369,7 @@ export const TripDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
         </View>
 
         {/* Información del Bus */}
-        {busInfo && (
+        {busInfo && busInfo.bus && (
           <View style={styles.busInfoCard}>
             <View style={styles.cardHeader}>
               <Ionicons name="bus-outline" size={24} color={COLORS.primary} />
@@ -331,7 +413,7 @@ export const TripDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
         )}
 
         {/* Servicios y Comodidades */}
-        <View style={styles.servicesCard}>
+        {/* <View style={styles.servicesCard}>
           <View style={styles.cardHeader}>
             <Ionicons name="checkmark-circle-outline" size={24} color={COLORS.primary} />
             <Text style={styles.cardTitle}>Servicios Incluidos</Text>
@@ -352,7 +434,7 @@ export const TripDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
             ))}
           </View>
-        </View>
+        </View> */}
       </ScrollView>
 
       {/* Fixed Bottom Button */}

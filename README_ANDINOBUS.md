@@ -10,7 +10,10 @@ Una aplicación móvil moderna para la reserva de boletos de transporte interpro
 - ✅ Visualización de horarios y disponibilidad
 - ✅ Selección de asientos interactiva
 - ✅ Sistema de reservas con expiración (15 minutos)
-- ✅ Pagos por transferencia bancaria
+- ✅ Múltiples métodos de pago:
+  - 💳 Transferencia bancaria con comprobante
+  - 💳 **PayPal** (Sandbox/Producción)
+  - 💵 Pago en efectivo (en oficina/abordar)
 - ✅ Emisión de boletos con códigos QR
 - ✅ Historial de reservas y boletos
 - ✅ Perfil personalizable

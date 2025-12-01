@@ -59,6 +59,7 @@ export const ReservationSummaryScreen: React.FC<Props> = ({ navigation, route })
   const handlePayment = () => {
     navigation.navigate('Payment', {
       reservaId: reserva.id,
+      reserva: reserva, // Pasar datos completos de la reserva
     });
   };
 

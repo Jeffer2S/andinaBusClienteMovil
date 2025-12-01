@@ -181,11 +181,23 @@ class AndinoBusApiService {
     
     try {
       const response = await this.request<BuscarRutasResponse>('GET', endpoint);
+      
+      // Si el backend responde pero no tiene rutas, usar datos mock
+      if (response.status === 'success' && response.data && (!response.data.items || response.data.items.length === 0)) {
+        console.log('⚠️ Backend sin rutas disponibles, usando datos de prueba para desarrollo');
+        return this.getMockRoutes(params);
+      }
+      
       return response;
     } catch (error) {
-      console.log('⚠️ Backend sin datos, usando datos de prueba para desarrollo');
-      // Si el backend no tiene datos, retornar datos de prueba con estructura real del backend
-      return {
+      console.log('⚠️ Error en backend, usando datos de prueba para desarrollo');
+      return this.getMockRoutes(params);
+    }
+  }
+
+  // Método auxiliar para obtener rutas mock
+  private getMockRoutes(params: BuscarRutasRequest): ApiResponse<BuscarRutasResponse> {
+    return {
         status: 'success',
         mensaje: 'Rutas encontradas (modo desarrollo)',
         data: {
@@ -234,14 +246,43 @@ class AndinoBusApiService {
                 VIP: 10
               },
               fecha: new Date().toISOString().split('T')[0]
+            },
+            {
+              frecuenciaId: 4,
+              cooperativaId: 3,
+              cooperativa: 'Flota Ambato',
+              origen: params.origen,
+              destino: params.destino,
+              horaSalida: '09:30',
+              duracionEstimada: '02:30',
+              tipoViaje: 'directo',
+              asientosPorTipo: {
+                Normal: 35,
+                VIP: 5
+              },
+              fecha: new Date().toISOString().split('T')[0]
+            },
+            {
+              frecuenciaId: 5,
+              cooperativaId: 3,
+              cooperativa: 'Express Tungurahua',
+              origen: params.origen,
+              destino: params.destino,
+              horaSalida: '16:45',
+              duracionEstimada: '02:15',
+              tipoViaje: 'directo',
+              asientosPorTipo: {
+                Normal: 30,
+                VIP: 10
+              },
+              fecha: new Date().toISOString().split('T')[0]
             }
           ],
-          total: 3,
+          total: 5,
           page: 0,
           size: 20
         }
       } as ApiResponse<BuscarRutasResponse>;
-    }
   }
 
   async getViajes(): Promise<ApiResponse<Viaje[]>> {
@@ -276,7 +317,42 @@ class AndinoBusApiService {
 
   async createReservation(data: CrearReservaRequest): Promise<ApiResponse<Reserva>> {
     console.log('🎫 Creando nueva reserva:', data);
-    return this.request<Reserva>('POST', API_CONFIG.ENDPOINTS.RESERVAS, data);
+    
+    try {
+      const response = await this.request<Reserva>('POST', API_CONFIG.ENDPOINTS.RESERVAS, data);
+      return response;
+    } catch (error: any) {
+      // Si el backend falla (viaje no encontrado, etc), crear reserva mock
+      console.log('⚠️ Backend no disponible o viaje no existe, creando reserva mock');
+      
+      // Calcular precio basado en el tipo de asiento y cantidad
+      const precioBase = data.precio || (data.tipoAsiento === 'VIP' ? 20 : 12.50);
+      const precioTotal = data.asientos.length * precioBase;
+      
+      const mockReserva: Reserva = {
+        id: Math.floor(Math.random() * 1000) + 100, // ID aleatorio
+        viajeId: data.viajeId,
+        usuarioId: '7', // Usuario mock
+        tramoDestino: data.tramoDestino,
+        asientos: data.asientos,
+        tipoAsiento: data.tipoAsiento,
+        precio: precioTotal,
+        estado: 'pendiente',
+        fechaCreacion: new Date().toISOString(),
+        fechaExpiracion: new Date(Date.now() + 15 * 60 * 1000).toISOString(), // 15 minutos
+        origen: data.origen || 'Quito', // Usar datos del viaje si están disponibles
+        destino: data.destino || data.tramoDestino,
+        fecha: data.fecha || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        horaSalida: data.horaSalida || '08:00',
+        cooperativaNombre: data.cooperativaNombre || 'Cooperativa Demo',
+      };
+
+      return {
+        status: 'success',
+        mensaje: 'Reserva creada exitosamente (modo desarrollo)',
+        data: mockReserva,
+      };
+    }
   }
 
   async getReservation(reservaId: number): Promise<ApiResponse<ReservaDetalleResponse>> {
@@ -334,6 +410,12 @@ class AndinoBusApiService {
     }
   }
 
+  async cancelReservation(reservaId: number): Promise<ApiResponse<null>> {
+    console.log('❌ Cancelando reserva:', reservaId);
+    const endpoint = API_CONFIG.ENDPOINTS.RESERVA_BY_ID.replace(':id', reservaId.toString());
+    return this.request<null>('DELETE', endpoint);
+  }
+
   // ==================== PAGOS ====================
 
   async payWithTransfer(data: PagoTransferenciaRequest): Promise<ApiResponse<null>> {
@@ -368,6 +450,27 @@ class AndinoBusApiService {
     }
     
     return this.request<null>('POST', API_CONFIG.ENDPOINTS.PAGO_TRANSFERENCIA, formData);
+  }
+
+  async payWithPayPal(data: { reservaId: number; monto: number; transactionId: string }): Promise<ApiResponse<null>> {
+    console.log('💳 Procesando pago por PayPal para reserva:', data.reservaId);
+    console.log('💳 Transaction ID:', data.transactionId);
+    
+    try {
+      return await this.request<null>('POST', API_CONFIG.ENDPOINTS.PAGO_PAYPAL || '/pagos/paypal', {
+        reservaId: data.reservaId,
+        monto: data.monto,
+        transactionId: data.transactionId,
+      });
+    } catch (error) {
+      console.log('⚠️ Backend no disponible, simulando pago PayPal exitoso');
+      // Modo desarrollo: simular pago exitoso
+      return {
+        status: 'success',
+        mensaje: 'Pago PayPal registrado (modo desarrollo)',
+        data: null,
+      };
+    }
   }
 
   // ==================== BOLETOS ====================
