@@ -230,11 +230,11 @@ export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
           cooperativaNombre: viaje.cooperativaNombre,
         };
         
-        console.log('📋 Reserva completa con datos del viaje:', reservaCompleta);
+        console.log(' Reserva completa con datos del viaje:', reservaCompleta);
         
         // Guardar la reserva en el contexto
         await addReserva(reservaCompleta);
-        console.log('💾 Reserva guardada en ReservationsContext');
+        console.log(' Reserva guardada en ReservationsContext');
         
         Alert.alert(
           '¡Reserva Creada!',
@@ -251,14 +251,14 @@ export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
           ]
         );
       } else {
-        console.error('❌ Error en respuesta:', response);
+        console.error(' Error en respuesta:', response);
         Alert.alert(
           'Error al Crear Reserva',
           response.mensaje || 'No se pudo crear la reserva. Por favor, intenta nuevamente.'
         );
       }
     } catch (error: any) {
-      console.error('❌ Error creating reservation:', error);
+      console.error(' Error creating reservation:', error);
       
       let errorMessage = 'Error al crear la reserva. Inténtalo nuevamente.';
       
@@ -319,7 +319,7 @@ export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
         </View>
 
         {/* Tipo de Asiento */}
-        <View style={styles.seatTypeContainer}>
+        {/* <View style={styles.seatTypeContainer}>
           <Text style={styles.sectionTitle}>Tipo de Asiento</Text>
           <View style={styles.seatTypeButtons}>
             {disponibilidad.tiposAsiento.map((tipo) => (
@@ -346,7 +346,7 @@ export const SeatSelectionScreen: React.FC<Props> = ({ navigation, route }) => {
               </TouchableOpacity>
             ))}
           </View>
-        </View>
+        </View> */}
 
         {/* Layout del Bus */}
         <View style={styles.busContainer}>

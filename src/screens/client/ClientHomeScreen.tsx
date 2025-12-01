@@ -223,7 +223,7 @@ export const ClientHomeScreen: React.FC<Props> = ({ navigation }) => {
       </View>
 
       {/* Quick Stats */}
-      <View style={styles.statsContainer}>
+      {/* <View style={styles.statsContainer}>
         <TouchableOpacity 
           style={styles.statCard}
           onPress={() => navigation.navigate('MyReservations')}
@@ -259,7 +259,7 @@ export const ClientHomeScreen: React.FC<Props> = ({ navigation }) => {
           </Text>
           <Text style={styles.statLabel}>Viajes Realizados</Text>
         </TouchableOpacity>
-      </View>
+      </View> */}
 
       {/* Menu Items */}
       <View style={styles.menuContainer}>
